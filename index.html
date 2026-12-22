@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blackjack GTO Trainer — 21點策略訓練</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 頂部導覽列 -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">21</div>
+        <div class="brand-text">
+          <h1>BLACKJACK <span class="accent">GTO</span></h1>
+          <p class="rule-tags">6D · S17 · DA2 · DAS · RSA · Peek · 3:2 · No Surrender</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-open-gto" class="btn btn-secondary" type="button">
+          GTO 策略表
+        </button>
+        <button id="btn-open-stats" class="btn btn-secondary" type="button">
+          勝率與紀錄
+        </button>
+      </div>
+    </header>
+
+    <!-- 即時數據看板 -->
+    <section class="kpi-strip" aria-label="即時數據">
+      <div class="kpi-card">
+        <span class="kpi-label">籌碼餘額</span>
+        <span id="kpi-bankroll" class="kpi-value">$1,000</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">目前勝率 <small>(不含平手)</small></span>
+        <span id="kpi-winrate" class="kpi-value">0.0%</span>
+        <span id="kpi-wlp" class="kpi-sub">0 勝 · 0 敗 · 0 平</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">淨損益</span>
+        <span id="kpi-net" class="kpi-value">$0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">GTO 正確率</span>
+        <span id="kpi-gto-acc" class="kpi-value">—</span>
+        <span id="kpi-gto-count" class="kpi-sub">0 / 0 決策</span>
+      </div>
+      <div class="kpi-card kpi-shoe">
+        <span class="kpi-label">牌靴剩餘 (6副)</span>
+        <span id="kpi-shoe" class="kpi-value">312 / 312</span>
+        <div class="shoe-bar"><div id="shoe-bar-fill" class="shoe-bar-fill"></div></div>
+      </div>
+    </section>
+
+    <!-- 主牌桌 -->
+    <main class="table-area">
+      <!-- 莊家區域 -->
+      <section class="hand-zone dealer-zone">
+        <div class="zone-header">
+          <span class="zone-title">莊家 DEALER</span>
+          <span id="dealer-score" class="score-badge hidden">0</span>
+        </div>
+        <div id="dealer-cards" class="cards-row dealer-cards">
+          <div class="card-placeholder">等待發牌</div>
+        </div>
+      </section>
+
+      <!-- 中央狀態與 GTO 回饋列 -->
+      <section class="status-zone">
+        <div id="status-message" class="status-message">請選擇籌碼下注後發牌</div>
+        <div class="gto-live-bar">
+          <div id="gto-hint-pill" class="gto-hint-pill hidden">
+            <span class="pill-tag">GTO 建議</span>
+            <strong id="gto-hint-text">—</strong>
+            <button id="btn-peek-gto-cell" class="link-btn" type="button">查看位置</button>
+          </div>
+          <div id="gto-feedback" class="gto-feedback hidden" role="status"></div>
+        </div>
+      </section>
+
+      <!-- 玩家區域（支援分牌最多 4 手） -->
+      <section class="hand-zone player-zone">
+        <div class="zone-header">
+          <span class="zone-title">玩家 PLAYER</span>
+          <span id="current-bet-badge" class="bet-badge hidden">下注 $0</span>
+        </div>
+        <div id="player-hands" class="player-hands">
+          <div class="card-placeholder">選擇下方籌碼開始</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 底部操作控制區 -->
+    <footer class="control-dock">
+      <!-- 下注面板 -->
+      <div id="panel-betting" class="control-panel">
+        <div class="chips-row">
+          <button class="chip chip-5" data-chip="5" type="button">$5</button>
+          <button class="chip chip-25" data-chip="25" type="button">$25</button>
+          <button class="chip chip-100" data-chip="100" type="button">$100</button>
+          <button class="chip chip-500" data-chip="500" type="button">$500</button>
+        </div>
+        <div class="action-row">
+          <button id="btn-clear-bet" class="btn btn-ghost" type="button">清除下注</button>
+          <button id="btn-rebet" class="btn btn-secondary" type="button">重複上局</button>
+          <button id="btn-deal" class="btn btn-primary" type="button">發牌 <kbd>Enter</kbd></button>
+          <button id="btn-rebuy-bet" class="btn btn-warning hidden" type="button">補充 $1,000 籌碼</button>
+        </div>
+      </div>
+
+      <!-- 保險面板 -->
+      <div id="panel-insurance" class="control-panel hidden">
+        <div class="action-row">
+          <button id="btn-ins-yes" class="btn btn-warning" type="button">買保險</button>
+          <button id="btn-ins-no" class="btn btn-primary" type="button">不買保險</button>
+        </div>
+      </div>
+
+      <!-- 玩家行動面板 -->
+      <div id="panel-player" class="control-panel hidden">
+        <div class="action-row">
+          <button id="btn-hit" class="btn btn-act-hit" type="button">要牌 Hit <kbd>H</kbd></button>
+          <button id="btn-stand" class="btn btn-act-stand" type="button">停牌 Stand <kbd>S</kbd></button>
+          <button id="btn-double" class="btn btn-act-double" type="button">賭倍 Double <kbd>D</kbd></button>
+          <button id="btn-split" class="btn btn-act-split" type="button">分牌 Split <kbd>P</kbd></button>
+        </div>
+      </div>
+
+      <!-- 結算面板 -->
+      <div id="panel-settled" class="control-panel hidden">
+        <div class="action-row">
+          <button id="btn-next-same" class="btn btn-primary" type="button">同額再來一局 <kbd>Enter</kbd></button>
+          <button id="btn-next-change" class="btn btn-secondary" type="button">調整下注</button>
+          <button id="btn-rebuy-settled" class="btn btn-warning hidden" type="button">補充 $1,000 籌碼</button>
+        </div>
+      </div>
+
+      <!-- GTO 輔助開關列 -->
+      <div class="toggles-row">
+        <label class="toggle-item">
+          <input id="toggle-gto-hint" type="checkbox" checked />
+          <span>即時 GTO 建議</span>
+        </label>
+        <label class="toggle-item">
+          <input id="toggle-gto-alert" type="checkbox" checked />
+          <span>誤操作提醒</span>
+        </label>
+      </div>
+    </footer>
+  </div>
+
+  <!-- GTO 策略表 Modal -->
+  <div id="modal-gto" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gto-modal-title">
+    <div class="modal-sheet modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="gto-modal-title">GTO 基本策略表</h2>
+          <p class="modal-subtitle">適用規則：6副牌 · S17 · DA2 · DAS · RSA · Peek · No Surrender（保險一律不買）</p>
+        </div>
+        <button id="btn-close-gto" class="icon-close" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div class="gto-legend">
+        <span class="legend-chip act-h">H 要牌</span>
+        <span class="legend-chip act-s">S 停牌</span>
+        <span class="legend-chip act-d">D 賭倍 (否則要牌)</span>
+        <span class="legend-chip act-ds">Ds 賭倍 (否則停牌)</span>
+        <span class="legend-chip act-p">P 分牌</span>
+        <span class="legend-chip legend-active">當前手牌位置</span>
+      </div>
+      <div id="gto-tables-container" class="gto-tables-container"></div>
+    </div>
+  </div>
+
+  <!-- 勝率與戰績紀錄 Modal -->
+  <div id="modal-stats" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="stats-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <h2 id="stats-modal-title">勝率與戰績統計</h2>
+          <p class="modal-subtitle">資料自動儲存於瀏覽器本機（localStorage）</p>
+        </div>
+        <button id="btn-close-stats" class="icon-close" type="button" aria-label="關閉">✕</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="stat-label">總手數</span>
+          <strong id="st-hands" class="stat-num">0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">勝率 (不含平手)</span>
+          <strong id="st-winrate" class="stat-num">0.0%</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">勝 / 敗 / 平</span>
+          <strong id="st-wlp" class="stat-num">0 / 0 / 0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Blackjack 次數</span>
+          <strong id="st-bj" class="stat-num">0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">累計淨損益</span>
+          <strong id="st-net" class="stat-num">$0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">GTO 決策正確率</span>
+          <strong id="st-gto" class="stat-num">—</strong>
+        </div>
+      </div>
+
+      <div class="history-header">
+        <h3>近期牌局紀錄（最多保留 50 筆）</h3>
+        <button id="btn-reset-stats" class="btn btn-danger-outline" type="button">重置統計</button>
+      </div>
+      <div class="history-table-wrap">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>玩家手牌</th>
+              <th>莊家</th>
+              <th>下注</th>
+              <th>結果</th>
+              <th>損益</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody">
+            <tr><td colspan="5" class="empty-row">尚無牌局紀錄</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
