@@ -19,6 +19,9 @@ export function createDefaultState() {
       netProfit: 0,
       gtoCorrect: 0,
       gtoTotal: 0,
+      insuranceBought: 0,
+      insuranceWon: 0,
+      insuranceNet: 0,
     },
     settings: {
       showGtoHint: true,

@@ -123,6 +123,7 @@ const el = {
   stBj: document.getElementById('st-bj'),
   stNet: document.getElementById('st-net'),
   stGto: document.getElementById('st-gto'),
+  stIns: document.getElementById('st-ins'),
   historyTbody: document.getElementById('history-tbody'),
 };
 
@@ -184,8 +185,23 @@ function recordSettledRoundIfNeeded() {
   const summary = game.roundSummary;
   const s = persisted.stats;
 
-  // 加入保險損益
+  // 加入保險損益與保險紀錄
   s.netProfit = Math.round((s.netProfit + summary.insuranceNet) * 100) / 100;
+  if (summary.insuranceBet > 0) {
+    s.insuranceBought += 1;
+    if (summary.insuranceResult === 'won') s.insuranceWon += 1;
+    s.insuranceNet = Math.round((s.insuranceNet + summary.insuranceNet) * 100) / 100;
+    persisted.history.unshift({
+      isInsurance: true,
+      cards: '🛡 保險 (2:1)',
+      total: null,
+      dealer: `${summary.dealerCards.join(' ')} (${summary.dealerTotal})`,
+      bet: summary.insuranceBet,
+      outcome: summary.insuranceResult === 'won' ? 'win' : 'lose',
+      outcomeText: summary.insuranceResult === 'won' ? '保險中' : '保險未中',
+      net: summary.insuranceNet,
+    });
+  }
 
   for (const h of summary.hands) {
     s.hands += 1;
@@ -312,6 +328,12 @@ function renderStatsModal() {
   el.stNet.textContent = (s.netProfit > 0 ? '+' : '') + formatMoney(s.netProfit);
   el.stNet.className = `stat-num ${s.netProfit > 0 ? 'val-pos' : s.netProfit < 0 ? 'val-neg' : ''}`;
   el.stGto.textContent = gtoAcc;
+  const insBought = s.insuranceBought || 0;
+  const insWon = s.insuranceWon || 0;
+  const insNet = s.insuranceNet || 0;
+  const insNetStr = (insNet > 0 ? '+' : '') + formatMoney(insNet);
+  el.stIns.textContent = `${insWon} / ${insBought} (${insNetStr})`;
+  el.stIns.className = `stat-num ${insNet > 0 ? 'val-pos' : insNet < 0 ? 'val-neg' : ''}`;
 
   if (persisted.history.length === 0) {
     el.historyTbody.innerHTML = '<tr><td colspan="5" class="empty-row">尚無牌局紀錄</td></tr>';
@@ -322,12 +344,16 @@ function renderStatsModal() {
     .map((item) => {
       const netStr = (item.net > 0 ? '+' : '') + formatMoney(item.net);
       const netCls = item.net > 0 ? 'val-pos' : item.net < 0 ? 'val-neg' : '';
+      const handCol = item.isInsurance || item.total == null
+        ? item.cards
+        : `${item.cards} (${item.total})`;
+      const badgeText = item.outcomeText || item.outcome.toUpperCase();
       return `
         <tr>
-          <td>${item.cards} (${item.total})</td>
+          <td>${handCol}</td>
           <td>${item.dealer}</td>
           <td>${formatMoney(item.bet)}</td>
-          <td><span class="outcome-pill outcome-${item.outcome}">${item.outcome.toUpperCase()}</span></td>
+          <td><span class="outcome-pill outcome-${item.outcome}">${badgeText}</span></td>
           <td class="${netCls}">${netStr}</td>
         </tr>
       `;

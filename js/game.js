@@ -514,6 +514,8 @@ export class BlackjackGame {
     const summary = {
       dealerCards: this.dealerCards.map((c) => `${c.rank}${suitSymbol(c.suit)}`),
       dealerTotal,
+      insuranceBet: this.insuranceBet,
+      insuranceResult: this.insuranceResult,
       insuranceNet,
       hands: this.hands.map((h) => ({
         cards: h.cards.map((c) => `${c.rank}${suitSymbol(c.suit)}`),
