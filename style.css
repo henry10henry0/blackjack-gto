@@ -655,6 +655,7 @@ html, body {
   width: 100%;
   max-width: 680px;
   max-height: 88vh;
+  max-height: 88dvh;
   display: flex;
   flex-direction: column;
   padding: 18px 20px;
@@ -671,6 +672,7 @@ html, body {
   justify-content: space-between;
   align-items: flex-start;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 .modal-header h2 {
@@ -701,6 +703,7 @@ html, body {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .legend-chip {
@@ -718,6 +721,8 @@ html, body {
 }
 
 .gto-tables-container {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -820,11 +825,11 @@ html, body {
 }
 
 .history-table-wrap {
-  overflow-y: auto;
+  overflow: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   flex: 1;
-  min-height: 140px;
+  min-height: 120px;
 }
 
 .history-table {
@@ -970,9 +975,16 @@ html, body {
 .algo-tabs {
   display: flex;
   gap: 8px;
-  margin-bottom: 14px;
   border-bottom: 1px solid var(--border);
   padding-bottom: 10px;
+  flex-shrink: 0;
+}
+
+.algo-panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
 .algo-tab {
@@ -1316,6 +1328,13 @@ html, body {
   }
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #modal-stats .modal-sheet {
+    overflow-y: auto;
+  }
+  #modal-stats .history-table-wrap {
+    flex: 0 0 auto;
+    max-height: 45vh;
   }
   .playing-card {
     width: 62px;
