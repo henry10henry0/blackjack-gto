@@ -23,6 +23,7 @@ export function createDefaultState() {
     settings: {
       showGtoHint: true,
       showGtoAlert: true,
+      showCountAndOdds: true,
     },
     history: [],
   };

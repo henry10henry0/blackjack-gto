@@ -18,6 +18,9 @@
         </div>
       </div>
       <div class="topbar-actions">
+        <button id="btn-open-algo" class="btn btn-secondary" type="button">
+          算牌與算法
+        </button>
         <button id="btn-open-gto" class="btn btn-secondary" type="button">
           GTO 策略表
         </button>
@@ -51,6 +54,11 @@
         <span class="kpi-label">牌靴剩餘 (6副)</span>
         <span id="kpi-shoe" class="kpi-value">312 / 312</span>
         <div class="shoe-bar"><div id="shoe-bar-fill" class="shoe-bar-fill"></div></div>
+      </div>
+      <div id="kpi-card-count" class="kpi-card kpi-count">
+        <span class="kpi-label">Hi-Lo 算牌 <small>(RC / TC)</small></span>
+        <span id="kpi-count" class="kpi-value">0 / +0.0</span>
+        <span id="kpi-count-sub" class="kpi-sub">優勢 -0.43% · 建議 1x</span>
       </div>
     </section>
 
@@ -147,6 +155,10 @@
           <input id="toggle-gto-alert" type="checkbox" checked />
           <span>誤操作提醒</span>
         </label>
+        <label class="toggle-item">
+          <input id="toggle-count-odds" type="checkbox" checked />
+          <span>顯示算牌與勝率</span>
+        </label>
       </div>
     </footer>
   </div>
@@ -234,6 +246,31 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=20261222"></script>
+  <!-- 算牌與勝率算法 Modal -->
+  <div id="modal-algo" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="algo-modal-title">
+    <div class="modal-sheet modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="algo-modal-title">Hi-Lo 算牌與勝率算法明細</h2>
+          <p class="modal-subtitle">嚴格以「已公開可見的牌」計算，不偷看莊家暗牌；勝率依剩餘牌靴精確組成推導（S17 · Peek）</p>
+        </div>
+        <button id="btn-close-algo" class="icon-close" type="button" aria-label="關閉">✕</button>
+      </div>
+
+      <div class="algo-tabs" role="tablist">
+        <button id="tab-algo-count" class="algo-tab active" type="button" role="tab" aria-selected="true">
+          Hi-Lo 算牌與牌靴分佈
+        </button>
+        <button id="tab-algo-hand" class="algo-tab" type="button" role="tab" aria-selected="false">
+          本手牌勝率與 EV 算法
+        </button>
+      </div>
+
+      <div id="algo-panel-count" class="algo-panel"></div>
+      <div id="algo-panel-hand" class="algo-panel hidden"></div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js?v=20261223"></script>
 </body>
 </html>

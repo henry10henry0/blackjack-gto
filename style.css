@@ -109,7 +109,7 @@ html, body {
 /* KPI Strip */
 .kpi-strip {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -853,13 +853,466 @@ html, body {
   padding: 24px !important;
 }
 
+/* 每手牌即時勝率與各動作 EV 面板 */
+.hand-odds-panel {
+  width: 100%;
+  min-width: 240px;
+  max-width: 360px;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(19, 23, 32, 0.85);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.hand-odds-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.odds-summary {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.odds-summary strong {
+  color: var(--text);
+}
+
+.odds-ev {
+  margin-left: 6px;
+  font-weight: 700;
+}
+
+.odds-algo-link {
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.deviation-tag {
+  font-size: 11.5px;
+  line-height: 1.4;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.ins-odds-note {
+  font-size: 11.5px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.ins-odds-note.ins-pos {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.hand-actions-odds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+  gap: 5px;
+}
+
+.act-odds-chip {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  font-family: var(--font-mono);
+}
+
+.act-odds-chip.is-best {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
+.act-odds-name {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+}
+
+.act-odds-chip.is-best .act-odds-name {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.act-odds-win {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.act-odds-ev {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+/* 算牌與勝率算法 Modal */
+.algo-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+}
+
+.algo-tab {
+  background: var(--surface-2);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.algo-tab:hover {
+  color: var(--text);
+}
+
+.algo-tab.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.algo-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.algo-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.algo-card-label {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.algo-card-val {
+  font-size: 18px;
+  font-family: var(--font-mono);
+}
+
+.algo-formula {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  background: rgba(11, 13, 17, 0.55);
+  padding: 4px 6px;
+  border-radius: 4px;
+  word-break: break-word;
+}
+
+.algo-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0 8px;
+}
+
+.algo-section-head h3 {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.algo-note {
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.algo-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.algo-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.algo-table th,
+.algo-table td {
+  padding: 7px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.algo-table th {
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.algo-table tr:last-child td {
+  border-bottom: none;
+}
+
+.algo-td-note {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.row-best-action {
+  background: rgba(16, 185, 129, 0.09);
+}
+
+.best-badge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.hilo-badge {
+  display: inline-block;
+  min-width: 28px;
+  text-align: center;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.hilo-pos {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.hilo-zero {
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
+.hilo-neg {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.prob-bar-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+}
+
+.prob-bar-cell span {
+  min-width: 48px;
+}
+
+.prob-bar-track {
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+  min-width: 60px;
+}
+
+.prob-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.prob-bar-fill.bar-bust {
+  background: var(--green);
+}
+
+.prob-bar-fill.bar-bj {
+  background: var(--amber);
+}
+
+.algo-hand-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.algo-hand-btn {
+  background: var(--surface-2);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.algo-hand-btn.active {
+  border-color: var(--accent);
+  color: var(--text);
+  background: rgba(59, 130, 246, 0.18);
+}
+
+.algo-hand-context {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.ctx-sep {
+  margin: 0 8px;
+  color: var(--text-dim);
+}
+
+.algo-dev-banner {
+  margin-top: 10px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+}
+
+.algo-ins-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+}
+
+.algo-ins-box h4 {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+
+.algo-ins-box p {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.dealer-dist-box {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.dealer-prob-row {
+  display: grid;
+  grid-template-columns: 76px 1fr 58px;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+.dealer-prob-label {
+  color: var(--text-muted);
+}
+
+.dealer-prob-val {
+  text-align: right;
+  font-family: var(--font-mono);
+}
+
+.algo-formula-box {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: rgba(11, 13, 17, 0.55);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.algo-formula-box h4 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.algo-formula-box ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  line-height: 1.5;
+}
+
+.algo-formula-box code,
+.algo-ins-box code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text);
+  background: var(--surface-2);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+.algo-empty {
+  padding: 18px;
+  text-align: center;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+
 /* Responsive */
+@media (max-width: 1020px) {
+  .kpi-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 780px) {
   .kpi-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .kpi-shoe {
-    grid-column: span 2;
+  .algo-summary-grid {
+    grid-template-columns: 1fr;
   }
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
