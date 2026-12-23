@@ -30,8 +30,9 @@ let holeWasRevealed = false;
 // 動畫進行中用於控制逐張顯示與遮蔽結算標籤
 let animState = null; // { dealerCount, playerCount, forceHideHole, hideOutcomes, isInitialDeal }
 
-const DEAL_STEP_MS = 480;
-const FLIP_STEP_MS = 550;
+const DEAL_STEP_MS = 580;
+const FLIP_STEP_MS = 600;
+const SETTLE_DELAY_MS = 400;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // DOM 元素參考
@@ -301,7 +302,14 @@ function render() {
   const decided = s.wins + s.losses;
   const winrate = decided > 0 ? `${((s.wins / decided) * 100).toFixed(1)}%` : '0.0%';
 
-  el.kpiBankroll.textContent = formatMoney(game.bankroll);
+  let displayBankroll = game.bankroll;
+  if (animState && animState.hideOutcomes && game.phase === 'settled') {
+    const pendingPayout =
+      game.hands.reduce((acc, h) => acc + (h.payout || 0), 0) +
+      (game.insuranceResult === 'won' ? game.insuranceBet * 3 : 0);
+    displayBankroll = Math.round((game.bankroll - pendingPayout) * 100) / 100;
+  }
+  el.kpiBankroll.textContent = formatMoney(displayBankroll);
   el.kpiWinrate.textContent = winrate;
   el.kpiWlp.textContent = `${s.wins} 勝 · ${s.losses} 敗 · ${s.pushes} 平`;
 
@@ -311,8 +319,16 @@ function render() {
   el.kpiGtoAcc.textContent = s.gtoTotal > 0 ? `${((s.gtoCorrect / s.gtoTotal) * 100).toFixed(1)}%` : '—';
   el.kpiGtoCount.textContent = `${s.gtoCorrect} / ${s.gtoTotal} 決策`;
 
-  el.kpiShoe.textContent = `${game.remainingCards} / ${TOTAL_CARDS}`;
-  el.shoeBarFill.style.width = `${Math.max(0, (game.remainingCards / TOTAL_CARDS) * 100)}%`;
+  let hiddenCardCount = 0;
+  if (animState) {
+    hiddenCardCount += Math.max(0, game.dealerCards.length - animState.dealerCount);
+    if (animState.playerCount != null && game.hands[0]) {
+      hiddenCardCount += Math.max(0, game.hands[0].cards.length - animState.playerCount);
+    }
+  }
+  const displayRemaining = Math.min(TOTAL_CARDS, game.remainingCards + hiddenCardCount);
+  el.kpiShoe.textContent = `${displayRemaining} / ${TOTAL_CARDS}`;
+  el.shoeBarFill.style.width = `${Math.max(0, (displayRemaining / TOTAL_CARDS) * 100)}%`;
 
   // 2. 莊家區
   el.dealerCards.innerHTML = '';
@@ -344,9 +360,17 @@ function render() {
 
   // 3. 中央狀態與 GTO 建議 / 回饋
   const shufflePrefix = game.shuffledThisRound ? '【已重新洗牌】' : '';
-  el.statusMessage.textContent = animState && animState.isInitialDeal
-    ? `${shufflePrefix}發牌中...`
-    : shufflePrefix + game.statusMessage;
+  let statusText = shufflePrefix + game.statusMessage;
+  if (animState && animState.hideOutcomes) {
+    if (animState.isInitialDeal || animState.forceHideHole) {
+      statusText = `${shufflePrefix}發牌中...`;
+    } else if (animState.dealerCount > 2) {
+      statusText = '莊家補牌中...';
+    } else {
+      statusText = '莊家開牌中...';
+    }
+  }
+  el.statusMessage.textContent = statusText;
 
   const gto = game.getCurrentGto();
   if (gto && persisted.settings.showGtoHint && !isAnimating) {
@@ -476,6 +500,7 @@ async function animateDealerSequence() {
     await sleep(DEAL_STEP_MS);
   }
 
+  await sleep(SETTLE_DELAY_MS);
   animState = null;
   isAnimating = false;
   syncPersist();
@@ -520,7 +545,7 @@ async function handleDeal() {
       isInitialDeal: false,
     };
     render();
-    await sleep(FLIP_STEP_MS);
+    await sleep(FLIP_STEP_MS + SETTLE_DELAY_MS);
   }
 
   animState = null;
@@ -555,8 +580,8 @@ async function handleAction(action) {
 
   // 若觸發莊家回合（底牌揭曉／補牌），逐張播放莊家動畫
   if (!wasRevealedBefore && game.dealerHoleRevealed) {
-    // 若玩家剛要牌／賭倍，先讓玩家新牌飛入 120ms 再翻莊家底牌
-    if (action === 'hit' || action === 'double') {
+    // 若玩家剛要牌／賭倍／分牌，先讓玩家新牌飛入再翻莊家底牌
+    if (action === 'hit' || action === 'double' || action === 'split') {
       isAnimating = true;
       animState = {
         dealerCount: 2,
