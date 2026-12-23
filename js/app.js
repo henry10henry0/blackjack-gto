@@ -98,9 +98,11 @@ const el = {
 
   toggleGtoHint: document.getElementById('toggle-gto-hint'),
   toggleGtoAlert: document.getElementById('toggle-gto-alert'),
-  toggleCountOdds: document.getElementById('toggle-count-odds'),
+  toggleShowCount: document.getElementById('toggle-show-count'),
+  toggleShowOdds: document.getElementById('toggle-show-odds'),
 
-  btnOpenAlgo: document.getElementById('btn-open-algo'),
+  btnOpenCount: document.getElementById('btn-open-count'),
+  btnOpenOdds: document.getElementById('btn-open-odds'),
   btnCloseAlgo: document.getElementById('btn-close-algo'),
   modalAlgo: document.getElementById('modal-algo'),
   tabAlgoCount: document.getElementById('tab-algo-count'),
@@ -130,7 +132,8 @@ const el = {
 // 同步設定開關
 el.toggleGtoHint.checked = persisted.settings.showGtoHint;
 el.toggleGtoAlert.checked = persisted.settings.showGtoAlert;
-el.toggleCountOdds.checked = persisted.settings.showCountAndOdds !== false;
+el.toggleShowCount.checked = persisted.settings.showCount !== false;
+el.toggleShowOdds.checked = persisted.settings.showOdds !== false;
 
 function fmtSigned(num, digits = 1) {
   const fixed = Math.abs(num).toFixed(digits);
@@ -400,7 +403,8 @@ function render() {
 
   // Hi-Lo 即時算牌（嚴格依已公開可見牌計算）
   latestCountState = computeShoeCountState(game, animState);
-  const showCount = persisted.settings.showCountAndOdds !== false;
+  const showCount = persisted.settings.showCount !== false;
+  const showOdds = persisted.settings.showOdds !== false;
   if (showCount) {
     const rcStr = latestCountState.runningCount > 0
       ? `+${latestCountState.runningCount}`
@@ -569,7 +573,7 @@ function render() {
       }
       latestHandAnalyses[idx] = analysis;
 
-      if (showCount && analysis && analysis.bestAction) {
+      if (showOdds && analysis && analysis.bestAction) {
         box.appendChild(createHandOddsEl(analysis, idx, idx === 0 ? latestInsuranceAnalysis : null));
       }
 
@@ -1187,17 +1191,21 @@ el.toggleGtoAlert.addEventListener('change', (e) => {
   render();
 });
 
-el.toggleCountOdds.addEventListener('change', (e) => {
-  persisted.settings.showCountAndOdds = e.target.checked;
+el.toggleShowCount.addEventListener('change', (e) => {
+  persisted.settings.showCount = e.target.checked;
+  saveState(persisted);
+  render();
+});
+
+el.toggleShowOdds.addEventListener('change', (e) => {
+  persisted.settings.showOdds = e.target.checked;
   saveState(persisted);
   render();
 });
 
 // Modals
-el.btnOpenAlgo.addEventListener('click', () => {
-  const defaultTab = game.phase === 'player' || game.phase === 'insurance' ? 'hand' : 'count';
-  openAlgoModal(defaultTab);
-});
+el.btnOpenCount.addEventListener('click', () => openAlgoModal('count'));
+el.btnOpenOdds.addEventListener('click', () => openAlgoModal('hand'));
 el.btnCloseAlgo.addEventListener('click', () => el.modalAlgo.classList.add('hidden'));
 el.modalAlgo.addEventListener('click', (e) => {
   if (e.target === el.modalAlgo) el.modalAlgo.classList.add('hidden');

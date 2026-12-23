@@ -18,8 +18,11 @@
         </div>
       </div>
       <div class="topbar-actions">
-        <button id="btn-open-algo" class="btn btn-secondary" type="button">
-          算牌與算法
+        <button id="btn-open-count" class="btn btn-secondary" type="button">
+          Hi-Lo 算牌
+        </button>
+        <button id="btn-open-odds" class="btn btn-secondary" type="button">
+          勝率算法
         </button>
         <button id="btn-open-gto" class="btn btn-secondary" type="button">
           GTO 策略表
@@ -156,8 +159,12 @@
           <span>誤操作提醒</span>
         </label>
         <label class="toggle-item">
-          <input id="toggle-count-odds" type="checkbox" checked />
-          <span>顯示算牌與勝率</span>
+          <input id="toggle-show-count" type="checkbox" checked />
+          <span>顯示 Hi-Lo 算牌</span>
+        </label>
+        <label class="toggle-item">
+          <input id="toggle-show-odds" type="checkbox" checked />
+          <span>顯示手牌勝率</span>
         </label>
       </div>
     </footer>
@@ -275,6 +282,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=20261223b"></script>
+  <script type="module" src="js/app.js?v=20261223c"></script>
 </body>
 </html>

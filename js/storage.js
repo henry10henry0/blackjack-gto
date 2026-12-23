@@ -26,7 +26,8 @@ export function createDefaultState() {
     settings: {
       showGtoHint: true,
       showGtoAlert: true,
-      showCountAndOdds: true,
+      showCount: true,
+      showOdds: true,
     },
     history: [],
   };
@@ -44,7 +45,16 @@ export function loadState() {
         : def.bankroll,
       lastBet: typeof parsed.lastBet === 'number' ? parsed.lastBet : 0,
       stats: { ...def.stats, ...(parsed.stats || {}) },
-      settings: { ...def.settings, ...(parsed.settings || {}) },
+      settings: {
+        ...def.settings,
+        ...(parsed.settings || {}),
+        ...(parsed.settings && parsed.settings.showCount === undefined && typeof parsed.settings.showCountAndOdds === 'boolean'
+          ? { showCount: parsed.settings.showCountAndOdds }
+          : {}),
+        ...(parsed.settings && parsed.settings.showOdds === undefined && typeof parsed.settings.showCountAndOdds === 'boolean'
+          ? { showOdds: parsed.settings.showCountAndOdds }
+          : {}),
+      },
       history: Array.isArray(parsed.history) ? parsed.history.slice(0, MAX_HISTORY) : [],
     };
   } catch {

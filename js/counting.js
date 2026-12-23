@@ -420,11 +420,11 @@ export function analyzeHandOdds(hand, dealerUpcard, unseenCounts10, options = {}
     const st = evalStand(total, dealerDist);
     actions.push({ key: 'stand', label: '停牌 Stand', ...st });
   } else {
-    if (canStand) {
-      actions.push({ key: 'stand', label: '停牌 Stand', ...evalStand(total, dealerDist) });
-    }
     if (canHit && total < 21) {
       actions.push({ key: 'hit', label: '要牌 Hit', ...evalHitOnce(total, isSoft) });
+    }
+    if (canStand) {
+      actions.push({ key: 'stand', label: '停牌 Stand', ...evalStand(total, dealerDist) });
     }
     if (canDouble && total < 21) {
       actions.push({ key: 'double', label: '賭倍 Double', ...evalDoubleOnce(total, isSoft) });
