@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>每日生存模式 — Blackjack Survival</title>
+  <link rel="stylesheet" href="style.css?v=20261223e" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 頂部導覽列 -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark survival-mark">21</div>
+        <div class="brand-text">
+          <h1>DAILY <span class="accent">SURVIVAL</span></h1>
+          <p class="rule-tags">每日限玩 1 局 · 起始 $1,000 · 最低下注 $50 · 滿 5 手可見好就收 · 無輔助純淨競技</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a href="index.html" class="btn btn-ghost" style="text-decoration:none;">
+          ← 返回練習模式
+        </a>
+        <button id="btn-open-leaderboard" class="btn btn-secondary" type="button">
+          🏆 排行榜
+        </button>
+        <button id="btn-open-history" class="btn btn-secondary hidden" type="button">
+          📜 個人戰績
+        </button>
+        <div id="user-badge" class="user-badge hidden">
+          <img id="user-avatar" class="user-avatar hidden" alt="" />
+          <span id="user-name" class="user-name"></span>
+          <button id="btn-logout" class="btn btn-ghost btn-sm" type="button">登出</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 生存模式 KPI 看板 -->
+    <section class="kpi-strip survival-kpi-strip" aria-label="生存即時數據">
+      <div class="kpi-card">
+        <span class="kpi-label">當前餘額</span>
+        <span id="sv-balance" class="kpi-value">$1,000</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">本局最高餘額</span>
+        <span id="sv-peak" class="kpi-value">$1,000</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">已完成手數</span>
+        <span id="sv-hands" class="kpi-value">0 手</span>
+        <span id="sv-cashout-hint" class="kpi-sub">滿 5 手解鎖結算</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">挑戰日期 (UTC+8)</span>
+        <span id="sv-date" class="kpi-value">—</span>
+        <span id="sv-status-text" class="kpi-sub">跨日 00:00 未結算歸零</span>
+      </div>
+    </section>
+
+    <!-- 全域提示訊息條 -->
+    <div id="sv-error-banner" class="sv-banner sv-banner-error hidden" role="alert"></div>
+
+    <!-- 未登入區塊 -->
+    <section id="auth-gate" class="sv-gate-card">
+      <h2>登入開始今日生存挑戰</h2>
+      <p class="sv-gate-desc">
+        每人每天限玩 1 局（台灣時間 00:00 重置）。所有發牌與結算皆在伺服器端執行，並關閉 GTO、算牌與勝率提示。
+      </p>
+
+      <div id="google-signin-wrap" class="google-signin-wrap hidden">
+        <div id="google-signin-btn"></div>
+      </div>
+
+      <div id="mock-login-box" class="mock-login-box hidden">
+        <div class="mock-login-title">本機開發測試登入（DEV_MOCK_LOGIN）</div>
+        <div class="mock-login-row">
+          <input id="input-mock-name" class="sv-input" type="text" maxlength="30" placeholder="輸入測試暱稱（例如：Henry）" />
+          <button id="btn-mock-login" class="btn btn-primary" type="button">測試登入</button>
+        </div>
+      </div>
+
+      <div id="auth-loading-msg" class="sv-muted">正在連線至生存模式伺服器…</div>
+
+      <details class="api-config-details">
+        <summary>後端 API 位址設定（目前：<code id="api-base-display"></code>）</summary>
+        <div class="api-config-row">
+          <input id="input-api-base" class="sv-input" type="url" placeholder="https://your-pi-domain.com 或 http://localhost:3000" />
+          <button id="btn-save-api" class="btn btn-secondary" type="button">套用並重連</button>
+        </div>
+      </details>
+    </section>
+
+    <!-- 登入後：尚未開始今日局 OR 今日局已結束 -->
+    <section id="run-lobby" class="sv-gate-card hidden">
+      <h2 id="lobby-title">準備好挑戰今天的生存模式了嗎？</h2>
+      <p id="lobby-desc" class="sv-gate-desc">
+        起始籌碼 $1,000，最低下注 $50，不設上限（可 All-in）。打滿 5 手後可隨時按下「見好就收」鎖定最終金額上榜；若破產或跨日 00:00 未結算則計 $0。
+      </p>
+      <div id="lobby-result-grid" class="sv-result-grid hidden">
+        <div class="stat-box">
+          <span class="stat-label">今日狀態</span>
+          <strong id="lobby-res-status" class="stat-num">—</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">最終上榜金額</span>
+          <strong id="lobby-res-final" class="stat-num">$0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">本局最高餘額</span>
+          <strong id="lobby-res-peak" class="stat-num">$0</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">總打出手數</span>
+          <strong id="lobby-res-hands" class="stat-num">0 手</strong>
+        </div>
+      </div>
+      <div class="lobby-actions">
+        <button id="btn-start-run" class="btn btn-primary" type="button">🔥 開始今日生存挑戰 ($1,000)</button>
+        <button id="btn-lobby-leaderboard" class="btn btn-secondary" type="button">🏆 查看今日排行榜</button>
+      </div>
+    </section>
+
+    <!-- 主牌桌區（進行中才顯示） -->
+    <main id="survival-table" class="table-felt hidden">
+      <!-- 莊家區域 -->
+      <section class="hand-zone dealer-zone">
+        <div class="zone-header">
+          <span class="zone-title">莊家 DEALER</span>
+          <span id="dealer-total" class="score-badge hidden">0</span>
+        </div>
+        <div id="dealer-cards" class="cards-row dealer-cards">
+          <div class="card-placeholder">等待下注發牌</div>
+        </div>
+      </section>
+
+      <!-- 中央狀態列（無 GTO、無算牌提示） -->
+      <section class="status-zone">
+        <div id="status-message" class="status-message">請選擇籌碼下注後發牌（最低 $50）</div>
+      </section>
+
+      <!-- 玩家區域 -->
+      <section class="hand-zone player-zone">
+        <div class="zone-header">
+          <span class="zone-title">玩家 PLAYER</span>
+          <span id="current-bet-badge" class="bet-badge hidden">下注 $0</span>
+        </div>
+        <div id="player-hands" class="player-hands">
+          <div class="card-placeholder">選擇下方籌碼開始</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 底部操作控制區（進行中才顯示） -->
+    <footer id="survival-dock" class="control-dock hidden">
+      <!-- 下注面板 -->
+      <div id="panel-betting" class="control-panel">
+        <div class="chips-row">
+          <button class="chip chip-25" data-chip="50" type="button">$50</button>
+          <button class="chip chip-100" data-chip="100" type="button">$100</button>
+          <button class="chip chip-500" data-chip="500" type="button">$500</button>
+          <button id="btn-all-in" class="chip chip-allin" type="button">ALL IN</button>
+        </div>
+        <div class="action-row">
+          <button id="btn-clear-bet" class="btn btn-ghost" type="button">清除下注</button>
+          <button id="btn-rebet" class="btn btn-secondary" type="button">同額上局</button>
+          <button id="btn-deal" class="btn btn-primary" type="button">發牌 <kbd>Enter</kbd></button>
+          <button id="btn-cashout" class="btn btn-cashout" type="button" disabled>
+            🔒 見好就收（還差 5 手）
+          </button>
+        </div>
+      </div>
+
+      <!-- 保險面板 -->
+      <div id="panel-insurance" class="control-panel hidden">
+        <div class="action-row">
+          <button id="btn-ins-yes" class="btn btn-warning" type="button">買保險 (2:1)</button>
+          <button id="btn-ins-no" class="btn btn-primary" type="button">不買保險</button>
+        </div>
+      </div>
+
+      <!-- 玩家行動面板（順序與按鈕對齊：要牌 / 停牌 / 賭倍 / 分牌） -->
+      <div id="panel-player" class="control-panel hidden">
+        <div class="action-row">
+          <button id="btn-hit" class="btn btn-act-hit" type="button">要牌 Hit <kbd>H</kbd></button>
+          <button id="btn-stand" class="btn btn-act-stand" type="button">停牌 Stand <kbd>S</kbd></button>
+          <button id="btn-double" class="btn btn-act-double" type="button">賭倍 Double <kbd>D</kbd></button>
+          <button id="btn-split" class="btn btn-act-split" type="button">分牌 Split <kbd>P</kbd></button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 排行榜 Modal -->
+  <div id="modal-leaderboard" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="lb-modal-title">
+    <div class="modal-sheet modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="lb-modal-title">🏆 生存模式排行榜</h2>
+          <p id="lb-modal-subtitle" class="modal-subtitle">依最終鎖定結算金額排序</p>
+        </div>
+        <button id="btn-close-leaderboard" class="icon-close" type="button" aria-label="關閉">✕</button>
+      </div>
+
+      <div class="algo-tabs" role="tablist">
+        <button id="tab-lb-today" class="algo-tab active" type="button" role="tab" aria-selected="true">
+          今日排行榜
+        </button>
+        <button id="tab-lb-alltime" class="algo-tab" type="button" role="tab" aria-selected="false">
+          歷史最高單日榜
+        </button>
+      </div>
+
+      <div class="algo-panel">
+        <div id="lb-today-meta" class="sv-muted" style="margin-bottom:8px;"></div>
+        <div class="algo-table-wrap">
+          <table class="algo-table">
+            <thead>
+              <tr>
+                <th>排名</th>
+                <th>玩家</th>
+                <th>最終金額</th>
+                <th>最高餘額</th>
+                <th>手數</th>
+                <th>狀態 / 日期</th>
+              </tr>
+            </thead>
+            <tbody id="lb-tbody">
+              <tr><td colspan="6" class="empty-row">載入中…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 個人歷史戰績 Modal -->
+  <div id="modal-history" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="hist-modal-title">
+    <div class="modal-sheet modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="hist-modal-title">📜 個人生存歷史戰績</h2>
+          <p class="modal-subtitle">跨裝置自動同步於伺服器 SQLite 資料庫</p>
+        </div>
+        <button id="btn-close-history" class="icon-close" type="button" aria-label="關閉">✕</button>
+      </div>
+
+      <div class="algo-panel">
+        <div class="algo-table-wrap">
+          <table class="algo-table">
+            <thead>
+              <tr>
+                <th>日期 (UTC+8)</th>
+                <th>狀態</th>
+                <th>最終結算</th>
+                <th>本局最高</th>
+                <th>手數</th>
+              </tr>
+            </thead>
+            <tbody id="hist-tbody">
+              <tr><td colspan="5" class="empty-row">尚無出賽紀錄</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/survival.js?v=20261223f"></script>
+</body>
+</html>
