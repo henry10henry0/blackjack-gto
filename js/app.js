@@ -19,8 +19,10 @@ import {
   getGtoRecommendation,
 } from './gto.js';
 import {
+  DEFAULT_BANKROLL,
   formatMoney,
   loadState,
+  resetAllInState,
   resetStatsInState,
   saveState,
 } from './storage.js';
@@ -97,6 +99,7 @@ const el = {
   btnNextChange: document.getElementById('btn-next-change'),
   btnRebuySettled: document.getElementById('btn-rebuy-settled'),
   btnOpenTopup: document.getElementById('btn-open-topup'),
+  btnResetPractice: document.getElementById('btn-reset-practice'),
   modalTopup: document.getElementById('modal-topup'),
   btnCloseTopup: document.getElementById('btn-close-topup'),
   inputTopupAmount: document.getElementById('input-topup-amount'),
@@ -601,6 +604,9 @@ function render() {
   // 5. 底部控制面板切換
   if (el.btnOpenTopup) {
     el.btnOpenTopup.disabled = isAnimating || (game.phase !== 'betting' && game.phase !== 'settled');
+  }
+  if (el.btnResetPractice) {
+    el.btnResetPractice.disabled = isAnimating;
   }
   el.panelBetting.classList.toggle('hidden', game.phase !== 'betting');
   el.panelInsurance.classList.toggle('hidden', game.phase !== 'insurance' || isAnimating);
@@ -1201,6 +1207,22 @@ function handleConfirmTopup() {
 }
 
 el.btnOpenTopup?.addEventListener('click', openTopupModal);
+el.btnResetPractice?.addEventListener('click', () => {
+  if (isAnimating) return;
+  if (!window.confirm('確定要完整重置練習模式嗎？\n將重設籌碼為 $1,000、重洗 6 副新牌靴、清空牌桌並清除所有勝率／GTO／歷史紀錄（顯示開關設定會保留）。')) {
+    return;
+  }
+  resetAllInState(persisted);
+  game.resetGame(DEFAULT_BANKROLL);
+  roundRecorded = false;
+  lastFeedback = null;
+  holeWasRevealed = false;
+  animState = null;
+  algoHandIndex = 0;
+  el.modalTopup?.classList.add('hidden');
+  renderStatsModal();
+  render();
+});
 el.btnRebuyBet.addEventListener('click', openTopupModal);
 el.btnRebuySettled.addEventListener('click', openTopupModal);
 el.btnCloseTopup?.addEventListener('click', () => el.modalTopup.classList.add('hidden'));

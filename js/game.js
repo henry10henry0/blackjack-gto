@@ -118,6 +118,24 @@ export class BlackjackGame {
     this.statusMessage = '請選擇籌碼下注後發牌';
   }
 
+  resetGame(initialBankroll = 1000) {
+    this.shoe = createShuffledShoe();
+    this.needsShuffle = false;
+    this.shuffledThisRound = false;
+    this.bankroll = initialBankroll;
+    this.currentBet = 0;
+    this.lastBet = 0;
+    this.phase = 'betting';
+    this.dealerCards = [];
+    this.dealerHoleRevealed = false;
+    this.hands = [];
+    this.activeHandIndex = 0;
+    this.insuranceBet = 0;
+    this.insuranceResult = null;
+    this.roundSummary = null;
+    this.statusMessage = '已重置練習模式，請選擇籌碼下注後發牌';
+  }
+
   deal() {
     if (this.phase !== 'betting' || this.currentBet <= 0) return false;
 

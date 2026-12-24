@@ -82,6 +82,16 @@ export function resetStatsInState(state) {
   return state;
 }
 
+export function resetAllInState(state) {
+  const def = createDefaultState();
+  state.bankroll = def.bankroll;
+  state.lastBet = 0;
+  state.stats = { ...def.stats };
+  state.history = [];
+  saveState(state);
+  return state;
+}
+
 export function formatMoney(amount) {
   const isNeg = amount < 0;
   const abs = Math.abs(amount);
