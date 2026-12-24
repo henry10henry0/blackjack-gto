@@ -1446,56 +1446,6 @@ html, body {
   padding: 6px 0;
 }
 
-.mock-login-box {
-  width: 100%;
-  max-width: 420px;
-  background: var(--surface-2);
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-sm);
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.mock-login-title {
-  font-size: 12px;
-  color: var(--amber);
-  font-weight: 700;
-}
-
-.mock-login-row,
-.api-config-row {
-  display: flex;
-  gap: 8px;
-  width: 100%;
-}
-
-.sv-input {
-  flex: 1;
-  min-width: 0;
-  background: var(--bg);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 8px 12px;
-  font-size: 13.5px;
-}
-
-.api-config-details {
-  width: 100%;
-  max-width: 480px;
-  margin-top: 4px;
-  text-align: left;
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.api-config-details summary {
-  cursor: pointer;
-  margin-bottom: 8px;
-}
-
 .sv-result-grid {
   width: 100%;
   display: grid;
@@ -1552,9 +1502,5 @@ html, body {
 @media (max-width: 780px) {
   .survival-kpi-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .mock-login-row,
-  .api-config-row {
-    flex-direction: column;
   }
 }

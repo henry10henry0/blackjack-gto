@@ -1,18 +1,17 @@
 // blackjack-frontend/js/survival.js
-// 每日生存模式前端主程式（完全對接樹莓派獨立後端 API，支援 Google 一鍵登入與本機測試登入）
+// 每日生存模式前端主程式（完全對接獨立後端 API，支援 Google 一鍵登入）
 
-const STORAGE_API_KEY = 'bj_survival_api_base';
 const STORAGE_TOKEN_KEY = 'bj_survival_jwt';
 
-// 預設本機開發指向 localhost:3000；樹莓派上線後可改這裡或由頁面設定覆寫
-const DEFAULT_API_BASE = 'http://localhost:3000';
+// 固定指向樹莓派外網 API
+const API_BASE = 'https://andypi.tailcfc41e.ts.net:8443';
 const DEAL_STEP_MS = 580;
 const FLIP_STEP_MS = 600;
 const SETTLE_DELAY_MS = 400;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const state = {
-  apiBase: (localStorage.getItem(STORAGE_API_KEY) || DEFAULT_API_BASE).replace(/\/+$/, ''),
+  apiBase: API_BASE.replace(/\/+$/, ''),
   token: localStorage.getItem(STORAGE_TOKEN_KEY) || '',
   user: null,
   serverHealth: null,
@@ -118,7 +117,7 @@ async function apiFetch(path, { method = 'GET', body = null, auth = true } = {})
       body: body !== null ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new Error(`無法連線到後端伺服器（${state.apiBase}），請確認樹莓派／本機後端已啟動。`);
+    throw new Error('伺服器暫時無法連線，請稍後再試。');
   }
 
   const data = await res.json().catch(() => ({}));
@@ -212,37 +211,10 @@ async function handleGoogleCredential(idToken) {
   }
 }
 
-async function handleMockLogin() {
-  const name = $('input-mock-name').value.trim();
-  if (!name) {
-    showError('請先輸入測試暱稱');
-    return;
-  }
-  if (state.busy) return;
-  state.busy = true;
-  showError('');
-  try {
-    const res = await apiFetch('/api/auth/mock', {
-      method: 'POST',
-      body: { name },
-      auth: false,
-    });
-    saveAuth(res.token, res.user);
-    await loadTodayRun();
-  } catch (err) {
-    showError(err.message);
-  } finally {
-    state.busy = false;
-    renderAll();
-  }
-}
-
 // ============================================================
 // 初始化與狀態載入
 // ============================================================
 async function bootstrap() {
-  $('api-base-display').textContent = state.apiBase;
-  $('input-api-base').value = state.apiBase;
   $('auth-loading-msg').textContent = '正在連線至生存模式伺服器…';
   $('auth-loading-msg').classList.remove('hidden');
   showError('');
@@ -257,12 +229,6 @@ async function bootstrap() {
       loadGoogleSignIn(health.googleClientId);
     } else {
       $('google-signin-wrap').classList.add('hidden');
-    }
-
-    if (health.devMockLogin) {
-      $('mock-login-box').classList.remove('hidden');
-    } else {
-      $('mock-login-box').classList.add('hidden');
     }
 
     if (state.token) {
@@ -820,20 +786,6 @@ function escapeHtml(str) {
 // 事件綁定
 // ============================================================
 function bindEvents() {
-  $('btn-mock-login').addEventListener('click', handleMockLogin);
-  $('input-mock-name').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') handleMockLogin();
-  });
-
-  $('btn-save-api').addEventListener('click', () => {
-    const val = $('input-api-base').value.trim().replace(/\/+$/, '');
-    if (!val) return;
-    state.apiBase = val;
-    localStorage.setItem(STORAGE_API_KEY, val);
-    clearAuth();
-    bootstrap();
-  });
-
   $('btn-logout').addEventListener('click', () => {
     clearAuth();
     renderAll();
