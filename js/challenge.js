@@ -49,7 +49,7 @@ const DEFAULT_CARD_CATALOG = {
   },
   fund: {
     id: 'fund', name: '資金牌', icon: '🧧', basePrice: 100,
-    desc: '立即獲得當下底注 3 倍的現金資金（下注或行動階段皆可用）',
+    desc: '立即獲得「當下階段最低底注 × 3」的現金（下注、行動或瀕臨破產續命時皆可用，越後期底注越高、補越多！）',
   },
   royal: {
     id: 'royal', name: '皇家牌', icon: '👑', basePrice: 140,
@@ -493,6 +493,14 @@ function createProbabilityOddsEl(ph) {
   return wrap;
 }
 
+function getCardDisplayDesc(cardId, meta, minBetForFund = 50) {
+  if (cardId === 'fund') {
+    const gain = formatMoney((minBetForFund || 50) * 3);
+    return `${meta.desc}（目前使用可拿 ${gain}）`;
+  }
+  return meta.desc;
+}
+
 function renderSkillBag(table) {
   const container = $('skill-bag-slots');
   const bag = table.bag || [];
@@ -538,10 +546,15 @@ function renderSkillBag(table) {
 
     btn.className = `skill-slot ${canUse ? 'is-usable' : ''}`;
     btn.disabled = !canUse;
-    btn.title = `${item.name}：${item.desc}`;
+    const minBetNow = table.minBet || 50;
+    const displayDesc = getCardDisplayDesc(item.cardId, item, minBetNow);
+    const displayName = item.cardId === 'fund'
+      ? `${item.name} (+${formatMoney(minBetNow * 3)})`
+      : item.name;
+    btn.title = `${item.name}：${displayDesc}`;
     btn.innerHTML = `
       <span class="skill-slot-icon">${item.icon}</span>
-      <span class="skill-slot-name">${item.name}</span>
+      <span class="skill-slot-name">${displayName}</span>
     `;
     btn.addEventListener('click', () => onClickBagCard(item));
     container.appendChild(btn);
@@ -691,11 +704,13 @@ function renderControlPanels(table) {
   const pAce = $('panel-ace-check');
   const pAct = $('panel-player');
   const pSet = $('panel-settled');
+  const pRescue = $('panel-rescue');
   const pBust = $('panel-busted');
 
   const anim = state.animState;
   const isBusted = state.runData?.run?.status === 'busted';
   const showBusted = isBusted && !(anim && anim.hideOutcomes) && !state.isAnimating;
+  const showRescue = !isBusted && table.phase === 'rescue' && !(anim && anim.hideOutcomes) && !state.isAnimating;
   const showBetting = !isBusted && (table.phase === 'betting' || (table.phase === 'settled' && state.editingBet)) && !state.isAnimating;
   const showAceCheck = !isBusted && table.phase === 'ace_check' && !(anim && anim.isInitialDeal);
   const showPlayer = !isBusted && table.phase === 'player' && !(anim && anim.isInitialDeal);
@@ -705,6 +720,7 @@ function renderControlPanels(table) {
   pAce.classList.toggle('hidden', !showAceCheck);
   pAct.classList.toggle('hidden', !showPlayer);
   pSet.classList.toggle('hidden', !showSettled);
+  pRescue.classList.toggle('hidden', !showRescue);
   pBust.classList.toggle('hidden', !showBusted);
 
   const locked = state.busy || state.isAnimating;
@@ -712,6 +728,38 @@ function renderControlPanels(table) {
     $('btn-busted-restart').disabled = locked;
     $('btn-busted-leaderboard').disabled = locked;
     $('btn-busted-summary').disabled = locked;
+    return;
+  }
+
+  if (showRescue) {
+    const row = $('rescue-actions-row');
+    row.innerHTML = '';
+    const fundGain = (table.minBet || 50) * 3;
+    (table.bag || []).forEach((item) => {
+      if (item.cardId === 'fund') {
+        const useBtn = document.createElement('button');
+        useBtn.type = 'button';
+        useBtn.className = 'btn btn-primary btn-sm';
+        useBtn.disabled = locked;
+        useBtn.textContent = `🧧 發動資金牌 (+${formatMoney(fundGain)})`;
+        useBtn.addEventListener('click', () => handleRescueAction('use_fund', item.index));
+        row.appendChild(useBtn);
+      }
+      const sellBtn = document.createElement('button');
+      sellBtn.type = 'button';
+      sellBtn.className = 'btn btn-secondary btn-sm';
+      sellBtn.disabled = locked;
+      sellBtn.textContent = `賣出 ${item.icon}${item.name} (+${formatMoney(item.sellPrice)})`;
+      sellBtn.addEventListener('click', () => handleRescueAction('sell_card', item.index));
+      row.appendChild(sellBtn);
+    });
+    const giveUpBtn = document.createElement('button');
+    giveUpBtn.type = 'button';
+    giveUpBtn.className = 'btn btn-ghost btn-sm';
+    giveUpBtn.disabled = locked;
+    giveUpBtn.textContent = '💀 放棄續命，結束遊戲';
+    giveUpBtn.addEventListener('click', () => handleRescueAction('give_up'));
+    row.appendChild(giveUpBtn);
     return;
   }
 
@@ -782,6 +830,7 @@ function renderMilestoneView(table) {
   // 1. 免費三選一
   const draftGrid = $('ms-draft-grid');
   draftGrid.innerHTML = '';
+  const fundRefMinBet = ms.nextMinBet || table.minBet || 50;
   ms.draftOptions.forEach((cardId, idx) => {
     const meta = state.cardCatalog[cardId] || DEFAULT_CARD_CATALOG[cardId];
     const cardEl = document.createElement('div');
@@ -794,7 +843,7 @@ function renderMilestoneView(table) {
           <span class="ms-card-icon">${meta.icon}</span>
           <span class="ms-card-title">${meta.name}</span>
         </div>
-        <p class="ms-card-desc">${meta.desc}</p>
+        <p class="ms-card-desc">${getCardDisplayDesc(cardId, meta, fundRefMinBet)}</p>
       </div>
       <button class="btn btn-primary btn-sm" type="button" ${btnDisabled ? 'disabled' : ''}>${btnText}</button>
     `;
@@ -825,7 +874,7 @@ function renderMilestoneView(table) {
           <span class="ms-card-icon">${meta.icon}</span>
           <span class="ms-card-title">${meta.name}</span>
         </div>
-        <p class="ms-card-desc">${meta.desc}</p>
+        <p class="ms-card-desc">${getCardDisplayDesc(item.cardId, meta, nextMinBet)}</p>
       </div>
       <button class="${btnClass}" type="button" ${btnDisabled ? 'disabled' : ''}>${btnText}</button>
     `;
@@ -1026,7 +1075,7 @@ async function handleAction(action) {
     if (data.run?.status === 'busted') state.showingBustedTable = true;
     state.busy = false;
     const tbl = data.table;
-    const isRoundEnded = tbl && (tbl.phase === 'settled' || tbl.phase === 'milestone');
+    const isRoundEnded = tbl && (tbl.phase === 'settled' || tbl.phase === 'milestone' || tbl.phase === 'rescue');
     if (isRoundEnded && tbl.dealerHoleRevealed) {
       if (action === 'hit' || action === 'double' || action === 'split') {
         state.isAnimating = true;
@@ -1095,6 +1144,34 @@ async function handleUseSkillCard(bagIndex, rank = null) {
       state.isAnimating = false;
     } else if (data.table?.phase === 'settled') {
       state.pendingBet = data.table.bankroll >= data.table.minBet ? data.table.minBet : 0;
+    }
+  } catch (err) {
+    showError(err.message);
+  } finally {
+    state.busy = false;
+    renderScreen();
+  }
+}
+
+async function handleRescueAction(action, index = null) {
+  if (state.busy || state.isAnimating) return;
+  showError('');
+  state.busy = true;
+  renderScreen();
+  try {
+    const body = { action };
+    if (index !== null) body.index = index;
+    const data = await apiFetch('/api/challenge/rescue', {
+      method: 'POST',
+      body,
+    });
+    state.runData = data;
+    if (data.run?.status === 'busted') {
+      state.showingBustedTable = true;
+    } else if (data.table?.phase === 'betting') {
+      markExistingCardsAsSeen(data.table);
+      state.editingBet = false;
+      state.pendingBet = 0;
     }
   } catch (err) {
     showError(err.message);
@@ -1210,6 +1287,7 @@ async function openHistoryModal() {
 
 function openCardGuideModal() {
   const list = Object.values(state.cardCatalog || DEFAULT_CARD_CATALOG);
+  const currentMinBet = state.runData?.table?.minBet || 50;
   $('card-guide-list').innerHTML = list.map((c) => `
     <div class="ms-card">
       <div>
@@ -1217,7 +1295,7 @@ function openCardGuideModal() {
           <span class="ms-card-icon">${c.icon}</span>
           <span class="ms-card-title">${c.name}</span>
         </div>
-        <p class="ms-card-desc">${c.desc}</p>
+        <p class="ms-card-desc">${getCardDisplayDesc(c.id, c, currentMinBet)}</p>
       </div>
       <div class="sv-muted">第 1 次商店基礎價：${formatMoney(c.basePrice)}（每階段 +25%）</div>
     </div>
