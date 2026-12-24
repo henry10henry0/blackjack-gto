@@ -760,11 +760,20 @@ function renderMilestoneView(table) {
   }
 
   view.classList.remove('hidden');
-  $('ms-modal-title').textContent = `🎁 第 ${ms.stageNumber} 階段獎勵與商店（已完成 ${table.handsPlayed} 手）`;
+  const isOpening = Boolean(ms.isOpeningDraft);
+  $('ms-modal-title').textContent = isOpening
+    ? '🎁 開局獎勵：免費三選一'
+    : `🎁 第 ${ms.stageNumber} 階段獎勵與商店（已完成 ${table.handsPlayed} 手）`;
+  $('ms-modal-subtitle').textContent = isOpening
+    ? '挑選 1 張起始功能牌後，立即進入牌桌開始挑戰！'
+    : '完成每 5 手里程碑！先挑 1 張免費功能牌，也可加購或賣出舊卡湊錢續命';
   $('ms-bankroll').textContent = formatMoney(table.bankroll);
   $('ms-next-minbet').textContent = formatMoney(ms.nextMinBet);
   $('ms-draft-status').textContent = ms.draftPicked ? '已領取 ✓' : '請選擇 1 張免費';
   $('ms-shop-scale').textContent = `價格倍率 ${ms.priceMultiplier}x`;
+  $('ms-shop-section')?.classList.toggle('hidden', isOpening);
+  $('ms-bag-section')?.classList.toggle('hidden', isOpening);
+  $('btn-finish-milestone').textContent = isOpening ? '略過，直接開局 →' : '進入下一階段 →';
 
   const bag = table.bag || [];
   const bagFull = bag.length >= (table.bagMaxSize || 5);
@@ -1113,7 +1122,7 @@ async function handleMilestoneAction(action, index = null) {
       state.seenCardKeys.delete('p-0-1');
     }
     if (data.run?.status === 'busted') state.showingBustedTable = true;
-    if (action === 'finish' && data.table) {
+    if ((action === 'finish' || action === 'pick_draft') && data.table?.phase === 'betting') {
       markExistingCardsAsSeen(data.table);
       state.editingBet = false;
       state.pendingBet = 0;
