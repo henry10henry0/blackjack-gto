@@ -197,7 +197,13 @@ html, body {
   color: var(--text-dim);
 }
 
-.score-badge, .bet-badge {
+.player-stack-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 6px;
+}
+
+.score-badge, .bet-badge, .stack-badge {
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 700;
@@ -211,6 +217,11 @@ html, body {
 .bet-badge {
   color: var(--amber);
   border-color: rgba(245, 158, 11, 0.35);
+}
+
+.stack-badge {
+  color: var(--green);
+  border-color: rgba(16, 185, 129, 0.35);
 }
 
 /* Playing Cards */
@@ -660,7 +671,9 @@ html, body {
   flex-direction: column;
   padding: 18px 20px;
   gap: 14px;
-  overflow: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .modal-wide {
@@ -1649,4 +1662,430 @@ body.sidebar-open {
 
 .sidebar-close {
   display: inline-flex;
+}
+
+
+/* =====================================================================
+   挑戰模式（Challenge Mode）專屬樣式
+   ===================================================================== */
+
+.challenge-mark {
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+}
+
+/* 功能牌提示區（未來牌 / 燒牌 / 增益狀態） */
+.skill-effects-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  width: 100%;
+}
+
+.skill-effect-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid rgba(168, 85, 247, 0.5);
+  background: rgba(88, 28, 135, 0.45);
+  color: #f3e8ff;
+}
+
+/* 挑戰模式主舞台：Web 牌桌＋右側功能牌欄左右並列，保持牌桌與操作按鈕與練習模式同高 */
+.challenge-stage {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 186px;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.challenge-main-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.skill-side-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.skill-bag-header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.skill-bag-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.skill-bag-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.skill-bag-slots {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+.skill-slot {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+  text-align: left;
+}
+
+.skill-slot.is-empty {
+  justify-content: center;
+  border-style: dashed;
+  background: rgba(15, 23, 42, 0.35);
+  color: var(--text-dim);
+  cursor: default;
+  font-size: 11px;
+}
+
+.skill-slot.is-usable {
+  border-color: rgba(168, 85, 247, 0.7);
+  background: linear-gradient(180deg, rgba(139, 92, 246, 0.22), rgba(30, 41, 59, 0.92));
+}
+
+.skill-slot.is-usable:hover {
+  transform: translateY(-1px);
+  border-color: #c084fc;
+}
+
+.skill-slot:disabled:not(.is-empty) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.skill-slot-icon {
+  font-size: 17px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.skill-slot-name {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.skill-side-panel .skill-effect-pill {
+  width: 100%;
+  justify-content: center;
+  font-size: 12px;
+  padding: 6px 8px;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .challenge-stage {
+    grid-template-columns: 1fr;
+  }
+
+  .skill-bag-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .skill-bag-slots {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .skill-slot {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding: 6px 2px;
+    text-align: center;
+  }
+}
+
+/* 里程碑主畫面（直接取代牌桌） */
+.milestone-view {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+}
+
+.ms-view-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ms-view-header h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+
+.ms-wallet-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.ms-next-bet {
+  font-size: 11.5px;
+  color: var(--amber);
+}
+
+.milestone-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.ms-section {
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+}
+
+.ms-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.ms-section-head h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.ms-badge {
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(139, 92, 246, 0.2);
+  color: #ddd6fe;
+  font-weight: 600;
+}
+
+.ms-cards-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.ms-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ms-grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ms-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.ms-card.is-done {
+  opacity: 0.5;
+}
+
+.ms-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ms-card-icon {
+  font-size: 22px;
+}
+
+.ms-card-title {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.ms-card-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.45;
+  margin: 0;
+}
+
+.ms-bag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ms-bag-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 12.5px;
+}
+
+.milestone-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.ms-bust-warning {
+  color: var(--red);
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-right: auto;
+}
+
+/* 鬼牌點數選擇器 */
+.joker-sheet {
+  max-width: 440px;
+}
+
+.joker-rank-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.joker-rank-btn {
+  padding: 12px 6px;
+  font-size: 16px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(168, 85, 247, 0.5);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.joker-rank-btn:hover {
+  background: rgba(139, 92, 246, 0.3);
+  transform: translateY(-2px);
+}
+
+/* 功能牌圖鑑 */
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+@media (max-width: 640px) {
+  .ms-grid-3,
+  .ms-grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .skill-slot {
+    min-height: 48px;
+    padding: 4px 2px;
+  }
+
+  .skill-slot-name {
+    font-size: 10.5px;
+  }
+}
+
+/* 練習模式補錢 Modal */
+.topup-sheet {
+  max-width: 440px;
+}
+
+.topup-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.topup-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.topup-input-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.topup-input-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+
+.topup-error {
+  font-size: 12.5px;
+  color: var(--red);
+  font-weight: 600;
 }

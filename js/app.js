@@ -71,6 +71,7 @@ const el = {
   gtoFeedback: document.getElementById('gto-feedback'),
 
   currentBetBadge: document.getElementById('current-bet-badge'),
+  playerStackBadge: document.getElementById('player-stack-badge'),
   playerHands: document.getElementById('player-hands'),
 
   panelBetting: document.getElementById('panel-betting'),
@@ -95,6 +96,12 @@ const el = {
   btnNextSame: document.getElementById('btn-next-same'),
   btnNextChange: document.getElementById('btn-next-change'),
   btnRebuySettled: document.getElementById('btn-rebuy-settled'),
+  btnOpenTopup: document.getElementById('btn-open-topup'),
+  modalTopup: document.getElementById('modal-topup'),
+  btnCloseTopup: document.getElementById('btn-close-topup'),
+  inputTopupAmount: document.getElementById('input-topup-amount'),
+  btnConfirmTopup: document.getElementById('btn-confirm-topup'),
+  topupError: document.getElementById('topup-error'),
 
   toggleGtoHint: document.getElementById('toggle-gto-hint'),
   toggleGtoAlert: document.getElementById('toggle-gto-alert'),
@@ -499,9 +506,12 @@ function render() {
     );
   }
 
+  if (el.playerStackBadge) {
+    el.playerStackBadge.textContent = `後手 ${formatMoney(game.bankroll)}`;
+  }
   el.playerHands.innerHTML = '';
   if (game.phase === 'betting') {
-    el.currentBetBadge.textContent = `目前下注 ${formatMoney(game.currentBet)}`;
+    el.currentBetBadge.textContent = `下注 ${formatMoney(game.currentBet)}`;
     el.currentBetBadge.classList.toggle('hidden', game.currentBet <= 0);
     el.playerHands.innerHTML = `<div class="card-placeholder">${
       game.currentBet > 0 ? `已下注 ${formatMoney(game.currentBet)}，點擊「發牌」開始` : '選擇下方籌碼開始'
@@ -589,6 +599,9 @@ function render() {
   }
 
   // 5. 底部控制面板切換
+  if (el.btnOpenTopup) {
+    el.btnOpenTopup.disabled = isAnimating || (game.phase !== 'betting' && game.phase !== 'settled');
+  }
   el.panelBetting.classList.toggle('hidden', game.phase !== 'betting');
   el.panelInsurance.classList.toggle('hidden', game.phase !== 'insurance' || isAnimating);
   el.panelPlayer.classList.toggle('hidden', game.phase !== 'player' || (animState && animState.isInitialDeal));
@@ -1149,16 +1162,65 @@ el.btnRebet.addEventListener('click', () => {
 
 el.btnDeal.addEventListener('click', handleDeal);
 
-el.btnRebuyBet.addEventListener('click', () => {
-  game.rebuy(1000);
-  syncPersist();
-  render();
-});
+const MAX_TOPUP_AMOUNT = 10000;
 
-el.btnRebuySettled.addEventListener('click', () => {
-  game.rebuy(1000);
+function openTopupModal() {
+  if (isAnimating || (game.phase !== 'betting' && game.phase !== 'settled')) return;
+  if (el.topupError) {
+    el.topupError.textContent = '';
+    el.topupError.classList.add('hidden');
+  }
+  if (el.inputTopupAmount) {
+    el.inputTopupAmount.value = '1000';
+  }
+  el.modalTopup?.classList.remove('hidden');
+  el.inputTopupAmount?.focus();
+  el.inputTopupAmount?.select();
+}
+
+function handleConfirmTopup() {
+  const raw = Number(el.inputTopupAmount?.value);
+  if (!Number.isFinite(raw) || raw < 1 || !Number.isInteger(raw)) {
+    el.topupError.textContent = '請輸入 1 ~ 10,000 之間的正整數金額';
+    el.topupError.classList.remove('hidden');
+    return;
+  }
+  if (raw > MAX_TOPUP_AMOUNT) {
+    el.topupError.textContent = `單次補錢上限為 $${MAX_TOPUP_AMOUNT.toLocaleString('en-US')}`;
+    el.topupError.classList.remove('hidden');
+    return;
+  }
+  if (!game.rebuy(raw)) {
+    el.topupError.textContent = '請等本手牌結算後再補充籌碼';
+    el.topupError.classList.remove('hidden');
+    return;
+  }
   syncPersist();
+  el.modalTopup.classList.add('hidden');
   render();
+}
+
+el.btnOpenTopup?.addEventListener('click', openTopupModal);
+el.btnRebuyBet.addEventListener('click', openTopupModal);
+el.btnRebuySettled.addEventListener('click', openTopupModal);
+el.btnCloseTopup?.addEventListener('click', () => el.modalTopup.classList.add('hidden'));
+el.modalTopup?.addEventListener('click', (e) => {
+  if (e.target === el.modalTopup) el.modalTopup.classList.add('hidden');
+});
+el.btnConfirmTopup?.addEventListener('click', handleConfirmTopup);
+el.inputTopupAmount?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    handleConfirmTopup();
+  }
+});
+document.querySelectorAll('[data-topup]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    if (el.inputTopupAmount) {
+      el.inputTopupAmount.value = btn.dataset.topup;
+      el.topupError?.classList.add('hidden');
+    }
+  });
 });
 
 el.btnInsYes.addEventListener('click', () => handleInsurance(true));
@@ -1250,6 +1312,7 @@ window.addEventListener('keydown', (e) => {
     el.modalGto.classList.add('hidden');
     el.modalStats.classList.add('hidden');
     el.modalAlgo.classList.add('hidden');
+    el.modalTopup?.classList.add('hidden');
     return;
   }
 
@@ -1257,7 +1320,8 @@ window.addEventListener('keydown', (e) => {
   const modalOpen =
     !el.modalGto.classList.contains('hidden') ||
     !el.modalStats.classList.contains('hidden') ||
-    !el.modalAlgo.classList.contains('hidden');
+    !el.modalAlgo.classList.contains('hidden') ||
+    (el.modalTopup && !el.modalTopup.classList.contains('hidden'));
   if (modalOpen || isAnimating) return;
 
   const key = e.key.toLowerCase();

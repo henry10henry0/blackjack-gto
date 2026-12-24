@@ -18,6 +18,7 @@ const state = {
   serverDate: '—',
   runData: null,       // GET /api/survival/today 回傳完整物件
   pendingBet: 0,       // 下注階段尚未送出發牌的暫存籌碼
+  editingBet: false,   // 結算後按「調整下注」進入清空牌桌重新下注狀態
   busy: false,
   isAnimating: false,
   animState: null,     // { dealerCount, playerCount, forceHideHole, hideOutcomes, isInitialDeal }
@@ -253,6 +254,7 @@ async function loadTodayRun() {
   state.runData = data;
   state.serverDate = data.serverDate || state.serverDate;
   state.pendingBet = 0;
+  state.editingBet = false;
   state.seenCardKeys.clear();
   state.animState = null;
   state.isAnimating = false;
@@ -348,10 +350,11 @@ async function startTodayRun() {
   }
 }
 
-async function submitBetAndDeal() {
+async function submitBetAndDeal(explicitAmount = null) {
   if (state.busy || state.isAnimating || !state.runData?.run) return;
   const minBet = state.runData.rules?.effectiveMinBet ?? 50;
-  if (state.pendingBet < minBet) {
+  const amount = explicitAmount !== null ? explicitAmount : state.pendingBet;
+  if (amount < minBet) {
     showError(`最低下注金額為 ${formatMoney(minBet)}`);
     return;
   }
@@ -360,10 +363,11 @@ async function submitBetAndDeal() {
   try {
     const data = await apiFetch('/api/survival/bet', {
       method: 'POST',
-      body: { amount: state.pendingBet },
+      body: { amount },
     });
     state.runData = data;
     state.pendingBet = 0;
+    state.editingBet = false;
     state.seenCardKeys.clear();
     state.holeWasRevealed = false;
     state.busy = false;
@@ -375,6 +379,23 @@ async function submitBetAndDeal() {
     state.busy = false;
     renderAll();
   }
+}
+
+function handleSameBetNext() {
+  if (state.busy || state.isAnimating) return;
+  const table = state.runData?.table;
+  const minBet = state.runData?.rules?.effectiveMinBet ?? 50;
+  if (!table || table.phase !== 'settled') return;
+  if (!table.lastBet || table.lastBet < minBet || table.bankroll < table.lastBet) return;
+  submitBetAndDeal(table.lastBet);
+}
+
+function handleChangeBet() {
+  if (state.busy || state.isAnimating) return;
+  state.editingBet = true;
+  state.pendingBet = 0;
+  showError('');
+  renderAll();
 }
 
 async function sendAction(action) {
@@ -584,6 +605,12 @@ function renderAll() {
 
   // 狀態訊息（動畫中避免提前劇透勝負）
   const anim = state.animState;
+  const showBetting =
+    (table.phase === 'betting' || (table.phase === 'settled' && state.editingBet)) &&
+    !state.isAnimating;
+  const showSettled =
+    table.phase === 'settled' && !state.editingBet && !(anim && anim.hideOutcomes);
+
   if (anim && anim.hideOutcomes) {
     if (anim.isInitialDeal || anim.forceHideHole) {
       $('status-message').textContent = '發牌中…';
@@ -592,16 +619,23 @@ function renderAll() {
     } else {
       $('status-message').textContent = '莊家開底牌…';
     }
+  } else if (showBetting) {
+    const minBet = rd.rules?.effectiveMinBet ?? 50;
+    $('status-message').textContent = state.pendingBet > 0
+      ? `已下注 ${formatMoney(state.pendingBet)}（最低 ${formatMoney(minBet)}），按「發牌」開始`
+      : `請選擇籌碼下注後發牌（最低 ${formatMoney(minBet)}）`;
   } else {
     $('status-message').textContent = table.statusMessage || '請下注開始新的一手';
   }
 
-  // 莊家牌面（與練習模式 app.js 相同逐張與 3D 翻牌邏輯）
+  // 莊家牌面（與練習模式 app.js 相同逐張與 3D 翻牌邏輯；調整下注時清空牌桌）
   const dealerWrap = $('dealer-cards');
   dealerWrap.innerHTML = '';
-  const dealerCardsToShow = anim
-    ? table.dealerCards.slice(0, anim.dealerCount)
-    : table.dealerCards;
+  const dealerCardsToShow = showBetting
+    ? []
+    : anim
+      ? table.dealerCards.slice(0, anim.dealerCount)
+      : table.dealerCards;
   const effectiveHoleRevealed =
     table.dealerHoleRevealed && !(anim && anim.forceHideHole);
 
@@ -629,25 +663,32 @@ function renderAll() {
   // 玩家牌面（與練習模式 app.js 完全一致的樣式與逐張動畫）
   const playerWrap = $('player-hands');
   playerWrap.innerHTML = '';
-  const isBettingReady =
-    (table.phase === 'betting' || (table.phase === 'settled' && !(anim && anim.hideOutcomes))) &&
-    !state.isAnimating;
+  const handsToShow = showBetting ? [] : table.hands;
 
-  if (state.pendingBet > 0 && isBettingReady) {
-    $('current-bet-badge').classList.remove('hidden');
-    $('current-bet-badge').textContent = `準備下注 ${formatMoney(state.pendingBet)}`;
-  } else if (table.hands.length > 0) {
-    const totalBet = table.hands.reduce((acc, h) => acc + h.bet, 0);
+  const stackBadge = $('player-stack-badge');
+  if (stackBadge) {
+    stackBadge.textContent = `後手 ${formatMoney(showBetting ? availableForBet : table.bankroll)}`;
+  }
+
+  if (showBetting) {
+    if (state.pendingBet > 0) {
+      $('current-bet-badge').classList.remove('hidden');
+      $('current-bet-badge').textContent = `下注 ${formatMoney(state.pendingBet)}`;
+    } else {
+      $('current-bet-badge').classList.add('hidden');
+    }
+  } else if (handsToShow.length > 0) {
+    const totalBet = handsToShow.reduce((acc, h) => acc + h.bet, 0);
     $('current-bet-badge').classList.remove('hidden');
     $('current-bet-badge').textContent = `下注 ${formatMoney(totalBet)}`;
   } else {
     $('current-bet-badge').classList.add('hidden');
   }
 
-  if (table.hands.length === 0) {
+  if (handsToShow.length === 0) {
     playerWrap.innerHTML = '<div class="card-placeholder">選擇下方籌碼開始</div>';
   } else {
-    table.hands.forEach((h, idx) => {
+    handsToShow.forEach((h, idx) => {
       const cardsToShow =
         anim && anim.playerCount != null && idx === 0
           ? h.cards.slice(0, anim.playerCount)
@@ -685,12 +726,17 @@ function renderAll() {
     });
   }
 
-  // 控制面板切換（動畫期間隱藏操作列避免提前按鈕）
-  $('panel-betting').classList.toggle('hidden', !isBettingReady);
+  // 控制面板切換（完全比照練習模式：動畫期間隱藏操作列，結算顯示 #panel-settled）
+  $('panel-betting').classList.toggle('hidden', !showBetting);
   $('panel-insurance').classList.toggle('hidden', table.phase !== 'insurance' || state.isAnimating);
-  $('panel-player').classList.toggle('hidden', table.phase !== 'player' || state.isAnimating);
+  $('panel-player').classList.toggle('hidden', table.phase !== 'player' || (anim && anim.isInitialDeal));
+  $('panel-settled').classList.toggle('hidden', !showSettled);
 
-  if (isBettingReady) {
+  const cashoutText = run.canCashout
+    ? `🔒 見好就收（鎖定 ${formatMoney(run.balance)} 上榜）`
+    : `🔒 見好就收（還差 ${run.handsRemainingForCashout} 手）`;
+
+  if (showBetting) {
     const minBet = rd.rules?.effectiveMinBet ?? 50;
     document.querySelectorAll('[data-chip]').forEach((btn) => {
       const val = Number(btn.dataset.chip);
@@ -703,18 +749,27 @@ function renderAll() {
 
     const cashBtn = $('btn-cashout');
     cashBtn.disabled = state.busy || !run.canCashout;
-    cashBtn.textContent = run.canCashout
-      ? `🔒 見好就收（鎖定 ${formatMoney(run.balance)} 上榜）`
-      : `🔒 見好就收（還差 ${run.handsRemainingForCashout} 手）`;
+    cashBtn.textContent = cashoutText;
   } else if (table.phase === 'insurance') {
-    $('btn-ins-yes').disabled = state.busy;
-    $('btn-ins-no').disabled = state.busy;
+    $('btn-ins-yes').disabled = state.busy || state.isAnimating;
+    $('btn-ins-no').disabled = state.busy || state.isAnimating;
   } else if (table.phase === 'player') {
     const a = table.availableActions || {};
-    $('btn-hit').disabled = state.busy || !a.canHit;
-    $('btn-stand').disabled = state.busy || !a.canStand;
-    $('btn-double').disabled = state.busy || !a.canDouble;
-    $('btn-split').disabled = state.busy || !a.canSplit;
+    $('btn-hit').disabled = state.busy || state.isAnimating || !a.canHit;
+    $('btn-stand').disabled = state.busy || state.isAnimating || !a.canStand;
+    $('btn-double').disabled = state.busy || state.isAnimating || !a.canDouble;
+    $('btn-split').disabled = state.busy || state.isAnimating || !a.canSplit;
+  } else if (showSettled) {
+    const minBet = rd.rules?.effectiveMinBet ?? 50;
+    const canSameBet = table.lastBet >= minBet && table.bankroll >= table.lastBet;
+    $('btn-next-same').disabled = state.busy || state.isAnimating || !canSameBet;
+    $('btn-next-change').disabled = state.busy || state.isAnimating;
+    $('btn-next-same').innerHTML = canSameBet
+      ? `同額再來一局 (${formatMoney(table.lastBet)}) <kbd>Enter</kbd>`
+      : '籌碼不足同額續玩';
+    const cashSettledBtn = $('btn-cashout-settled');
+    cashSettledBtn.disabled = state.busy || state.isAnimating || !run.canCashout;
+    cashSettledBtn.textContent = cashoutText;
   }
 }
 
@@ -869,8 +924,11 @@ function bindEvents() {
     }
   });
 
-  $('btn-deal').addEventListener('click', submitBetAndDeal);
+  $('btn-deal').addEventListener('click', () => submitBetAndDeal());
   $('btn-cashout').addEventListener('click', submitCashout);
+  $('btn-cashout-settled').addEventListener('click', submitCashout);
+  $('btn-next-same').addEventListener('click', handleSameBetNext);
+  $('btn-next-change').addEventListener('click', handleChangeBet);
 
   $('btn-ins-yes').addEventListener('click', () => sendAction('insurance'));
   $('btn-ins-no').addEventListener('click', () => sendAction('no_insurance'));
@@ -894,8 +952,11 @@ function bindEvents() {
     if (!table || state.runData?.run?.status !== 'active') return;
 
     const k = e.key.toLowerCase();
-    if (k === 'enter' && (table.phase === 'betting' || table.phase === 'settled')) {
+    const isBettingView = table.phase === 'betting' || (table.phase === 'settled' && state.editingBet);
+    if (k === 'enter' && isBettingView) {
       if (!$('btn-deal').disabled) submitBetAndDeal();
+    } else if (k === 'enter' && table.phase === 'settled' && !state.editingBet) {
+      if (!$('btn-next-same').disabled) handleSameBetNext();
     } else if (table.phase === 'player') {
       if (k === 'h' && !$('btn-hit').disabled) sendAction('hit');
       else if (k === 's' && !$('btn-stand').disabled) sendAction('stand');

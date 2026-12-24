@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>挑戰模式 — Blackjack Challenge</title>
+  <link rel="stylesheet" href="style.css?v=20261224e" />
+</head>
+<body>
+  <div class="page-layout">
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+    <aside id="app-sidebar" class="sidebar" aria-label="功能導覽">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-mark challenge-mark">21</div>
+          <div class="brand-text">
+            <div class="sidebar-title">ENDLESS <span class="accent">CHALLENGE</span></div>
+            <div class="sidebar-sub">21點策略訓練平台</div>
+          </div>
+        </div>
+        <button id="btn-sidebar-close" class="icon-close sidebar-close" type="button" aria-label="關閉選單">✕</button>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-group">
+          <div class="nav-group-title">遊戲模式</div>
+          <a href="index.html" class="nav-item">♠️ GTO 練習模式</a>
+          <a href="survival.html" class="nav-item">🏆 每日生存模式</a>
+          <a href="challenge.html" class="nav-item active" aria-current="page">🃏 挑戰模式</a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-group-title">挑戰模式資料</div>
+          <button id="btn-open-leaderboard" class="nav-item" type="button">🏆 挑戰排行榜</button>
+          <button id="btn-open-history" class="nav-item hidden" type="button">📜 個人戰績</button>
+          <button id="btn-open-card-guide" class="nav-item" type="button">🃏 功能牌圖鑑</button>
+        </div>
+      </nav>
+    </aside>
+
+    <div class="page-main">
+      <div class="app-shell">
+        <!-- 頂部導覽列 -->
+        <header class="topbar">
+          <div class="topbar-left">
+            <button id="btn-sidebar-toggle" class="btn btn-secondary menu-btn" type="button" aria-label="開啟選單">☰</button>
+            <div class="brand-text">
+              <h1>ENDLESS <span class="accent">CHALLENGE</span></h1>
+              <p class="rule-tags">比誰活最久 · 起始 $1,000（送 1 張機率牌）· 每 5 手底注 +$50 · 三選一＋現金商店</p>
+            </div>
+          </div>
+          <div class="topbar-actions">
+            <div id="user-badge" class="user-badge hidden">
+              <img id="user-avatar" class="user-avatar hidden" alt="" />
+              <span id="user-name" class="user-name"></span>
+              <button id="btn-logout" class="btn btn-ghost btn-sm" type="button">登出</button>
+            </div>
+          </div>
+        </header>
+
+        <!-- 挑戰模式 KPI 看板 -->
+        <section class="kpi-strip survival-kpi-strip" aria-label="挑戰即時數據">
+          <div class="kpi-card">
+            <span class="kpi-label">當前餘額</span>
+            <span id="ch-balance" class="kpi-value">$1,000</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">本局最高餘額</span>
+            <span id="ch-peak" class="kpi-value">$1,000</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">存活手數</span>
+            <span id="ch-hands" class="kpi-value">0 手</span>
+            <span id="ch-milestone-hint" class="kpi-sub">再 5 手進商店</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">當前底注 (階段)</span>
+            <span id="ch-minbet" class="kpi-value">$50</span>
+            <span id="ch-stage-text" class="kpi-sub">Stage 1 · 每 5 手 +$50</span>
+          </div>
+        </section>
+
+        <!-- 全域提示訊息條 -->
+        <div id="ch-error-banner" class="sv-banner sv-banner-error hidden" role="alert"></div>
+
+        <!-- 未登入區塊 -->
+        <section id="auth-gate" class="sv-gate-card">
+          <h2>登入開始無盡挑戰模式</h2>
+          <p class="sv-gate-desc">
+            不看賺多少錢，只看誰能活最久！起始籌碼 $1,000，每 5 手免費三選一功能牌並開啟現金商店，同時底注每 5 手 +$50。不限挑戰次數，破產即結算上榜。
+          </p>
+
+          <div id="google-signin-wrap" class="google-signin-wrap hidden">
+            <div id="google-signin-btn"></div>
+          </div>
+
+          <div id="auth-loading-msg" class="sv-muted">正在連線至伺服器…</div>
+        </section>
+
+        <!-- 登入後：尚未開始 OR 上一局已破產結算 -->
+        <section id="run-lobby" class="sv-gate-card hidden">
+          <h2 id="lobby-title">準備好挑戰生存極限了嗎？</h2>
+          <p id="lobby-desc" class="sv-gate-desc">
+            起始 $1,000，第 1~5 手底注 $50，之後每 5 手底注 +$50 並進入「免費三選一＋現金商店」。善用 5 種功能牌（棄權、機率、透視、未來、鬼牌），看你能撐過幾手！
+          </p>
+          <div id="lobby-result-grid" class="sv-result-grid hidden">
+            <div class="stat-box">
+              <span class="stat-label">本局存活手數</span>
+              <strong id="lobby-res-hands" class="stat-num">0 手</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">本局最高餘額</span>
+              <strong id="lobby-res-peak" class="stat-num">$1,000</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">使用功能牌</span>
+              <strong id="lobby-res-cards" class="stat-num">0 張</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">結算狀態</span>
+              <strong id="lobby-res-status" class="stat-num">已結束</strong>
+            </div>
+          </div>
+          <div class="lobby-actions">
+            <button id="btn-start-run" class="btn btn-primary" type="button">🃏 開始新挑戰 ($1,000)</button>
+            <button id="btn-lobby-leaderboard" class="btn btn-secondary" type="button">🏆 查看挑戰排行榜</button>
+          </div>
+        </section>
+
+        <!-- 牌桌＋右側功能牌欄（Web 左右並列，中間牌桌與按鈕保持與練習模式完全同高） -->
+        <div id="challenge-stage" class="challenge-stage hidden">
+          <div class="challenge-main-col">
+            <!-- 主牌桌區 -->
+            <main id="challenge-table" class="table-area">
+              <!-- 莊家區域 -->
+              <section class="hand-zone dealer-zone">
+                <div class="zone-header">
+                  <span class="zone-title">莊家 DEALER</span>
+                  <span id="dealer-total" class="score-badge hidden">0</span>
+                </div>
+                <div id="dealer-cards" class="cards-row dealer-cards">
+                  <div class="card-placeholder">等待下注發牌</div>
+                </div>
+              </section>
+
+              <!-- 中央狀態列（保持乾淨） -->
+              <section class="status-zone">
+                <div id="status-message" class="status-message">請選擇籌碼下注後發牌</div>
+                <span id="current-bet-badge" class="bet-badge hidden">下注 $0</span>
+              </section>
+
+              <!-- 玩家區域 -->
+              <section class="hand-zone player-zone">
+                <div class="zone-header">
+                  <span class="zone-title">玩家 PLAYER</span>
+                </div>
+                <div id="player-hands" class="player-hands">
+                  <div class="card-placeholder">選擇下方籌碼開始</div>
+                </div>
+                <div class="player-stack-row">
+                  <span id="player-stack-badge" class="stack-badge">後手 $1,000</span>
+                </div>
+              </section>
+            </main>
+
+            <!-- 底部操作控制區（高度與練習模式一致） -->
+            <footer id="challenge-dock" class="control-dock">
+              <!-- 下注面板 -->
+              <div id="panel-betting" class="control-panel">
+                <div class="chips-row">
+                  <button class="chip chip-25" data-chip="50" type="button">$50</button>
+                  <button class="chip chip-100" data-chip="100" type="button">$100</button>
+                  <button class="chip chip-500" data-chip="500" type="button">$500</button>
+                  <button id="btn-all-in" class="chip chip-allin" type="button">ALL IN</button>
+                </div>
+                <div class="action-row">
+                  <button id="btn-clear-bet" class="btn btn-ghost" type="button">清除下注</button>
+                  <button id="btn-min-bet" class="btn btn-secondary" type="button">最低底注</button>
+                  <button id="btn-rebet" class="btn btn-secondary" type="button">重複上局</button>
+                  <button id="btn-deal" class="btn btn-primary" type="button">發牌 <kbd>Enter</kbd></button>
+                </div>
+              </div>
+
+              <!-- 莊家明牌 A 功能牌確認面板（取代保險） -->
+              <div id="panel-ace-check" class="control-panel hidden">
+                <div class="action-row">
+                  <button id="btn-ace-continue" class="btn btn-primary" type="button">繼續牌局（莊家檢查 BJ）<kbd>Enter</kbd></button>
+                </div>
+              </div>
+
+              <!-- 玩家行動面板（關閉保險；棄權靠功能牌） -->
+              <div id="panel-player" class="control-panel hidden">
+                <div class="action-row">
+                  <button id="btn-hit" class="btn btn-act-hit" type="button">要牌 Hit <kbd>H</kbd></button>
+                  <button id="btn-stand" class="btn btn-act-stand" type="button">停牌 Stand <kbd>S</kbd></button>
+                  <button id="btn-double" class="btn btn-act-double" type="button">賭倍 Double <kbd>D</kbd></button>
+                  <button id="btn-split" class="btn btn-act-split" type="button">分牌 Split <kbd>P</kbd></button>
+                </div>
+              </div>
+
+              <!-- 結算面板（比照練習模式） -->
+              <div id="panel-settled" class="control-panel hidden">
+                <div class="action-row">
+                  <button id="btn-next-same" class="btn btn-primary" type="button">同額再來一局 <kbd>Enter</kbd></button>
+                  <button id="btn-next-change" class="btn btn-secondary" type="button">調整下注</button>
+                </div>
+              </div>
+
+              <!-- 破產結束面板（完整發完牌停在牌桌顯示破產） -->
+              <div id="panel-busted" class="control-panel hidden">
+                <div class="action-row">
+                  <button id="btn-busted-restart" class="btn btn-primary" type="button">🔥 再挑戰一次 ($1,000)</button>
+                  <button id="btn-busted-leaderboard" class="btn btn-secondary" type="button">🏆 查看排行榜</button>
+                  <button id="btn-busted-summary" class="btn btn-ghost" type="button">返回結算總覽</button>
+                </div>
+              </div>
+            </footer>
+          </div>
+
+          <!-- 右側功能牌背包與效果欄（Web 直排於右側，手機自動收於下方） -->
+          <aside id="skill-side-panel" class="skill-side-panel" aria-label="功能牌背包">
+            <div class="skill-bag-header">
+              <span class="skill-bag-title">🎒 功能牌 <span id="bag-count-label">(0/5)</span></span>
+              <span id="bag-usage-hint" class="skill-bag-hint">行動階段點擊發動</span>
+            </div>
+            <div id="skill-bag-slots" class="skill-bag-slots"></div>
+            <div id="skill-effects-wrap" class="skill-effects-wrap hidden">
+              <div id="future-card-pill" class="skill-effect-pill future-pill hidden"></div>
+              <div id="burn-card-pill" class="skill-effect-pill hidden"></div>
+              <div id="active-buffs-pill" class="skill-effect-pill hidden"></div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- 每 5 手里程碑主畫面（直接取代牌桌，選完按下一步回到牌桌） -->
+        <section id="milestone-view" class="milestone-view hidden" aria-label="階段獎勵與商店">
+          <div class="ms-view-header">
+            <div>
+              <h2 id="ms-modal-title">🎁 階段獎勵與商店</h2>
+              <p id="ms-modal-subtitle" class="modal-subtitle">完成每 5 手里程碑！先挑 1 張免費功能牌，也可加購或賣出舊卡湊錢續命</p>
+            </div>
+            <div class="ms-wallet-pill">
+              現金：<strong id="ms-bankroll">$1,000</strong>
+              <span class="ms-next-bet">下階段底注：<strong id="ms-next-minbet">$100</strong></span>
+            </div>
+          </div>
+
+          <div id="ms-warning-banner" class="sv-banner sv-banner-error hidden"></div>
+
+          <div class="milestone-body">
+            <!-- 1. 免費三選一 -->
+            <section class="ms-section">
+              <div class="ms-section-head">
+                <h3>✨ 免費三選一</h3>
+                <span id="ms-draft-status" class="ms-badge">尚未領取</span>
+              </div>
+              <div id="ms-draft-grid" class="ms-cards-grid ms-grid-3"></div>
+            </section>
+
+            <!-- 2. 現金商店（2 張） -->
+            <section class="ms-section">
+              <div class="ms-section-head">
+                <h3>🛒 現金商店</h3>
+                <span id="ms-shop-scale" class="ms-badge">價格倍率 1x</span>
+              </div>
+              <div id="ms-shop-grid" class="ms-cards-grid ms-grid-2"></div>
+            </section>
+
+            <!-- 3. 背包管理（賣出舊卡換現金） -->
+            <section class="ms-section">
+              <div class="ms-section-head">
+                <h3>🎒 目前背包 <span id="ms-bag-count">(0/5)</span></h3>
+                <span class="sv-muted">賣出舊卡可回收當前商店價 25% 現金</span>
+              </div>
+              <div id="ms-bag-list" class="ms-bag-list"></div>
+            </section>
+          </div>
+
+          <div class="milestone-footer">
+            <span id="ms-bust-warning" class="ms-bust-warning hidden">⚠️ 目前現金低於下階段底注，直接離開將會破產結算！</span>
+            <button id="btn-finish-milestone" class="btn btn-primary" type="button">進入下一階段 →</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- 鬼牌點數選擇彈窗 -->
+  <div id="modal-joker" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="joker-modal-title">
+    <div class="modal-sheet joker-sheet">
+      <div class="modal-header">
+        <div>
+          <h2 id="joker-modal-title">🃏 發動鬼牌 (Joker)</h2>
+          <p class="modal-subtitle">指定牌靴下一張牌的點數（若本手不 Hit，莊家就會抽到這張牌！）</p>
+        </div>
+        <button id="btn-close-joker" class="icon-close" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div id="joker-rank-grid" class="joker-rank-grid"></div>
+    </div>
+  </div>
+
+  <!-- 功能牌圖鑑彈窗 -->
+  <div id="modal-card-guide" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
+    <div class="modal-sheet modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="guide-modal-title">🃏 功能牌圖鑑與規則</h2>
+          <p class="modal-subtitle">同一手牌可自由使用多張功能牌（僅限玩家行動階段）</p>
+        </div>
+        <button id="btn-close-card-guide" class="icon-close" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div id="card-guide-list" class="guide-grid"></div>
+    </div>
+  </div>
+
+  <!-- 排行榜 Modal -->
+  <div id="modal-leaderboard" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="lb-modal-title">
+    <div class="modal-sheet modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="lb-modal-title">🏆 挑戰模式排行榜</h2>
+          <p id="lb-modal-subtitle" class="modal-subtitle">依存活手數最多排序（同手數比最高餘額）</p>
+        </div>
+        <button id="btn-close-leaderboard" class="icon-close" type="button" aria-label="關閉">✕</button>
+      </div>
+
+      <div class="algo-tabs" role="tablist">
+        <button id="tab-lb-today" class="algo-tab active" type="button" role="tab" aria-selected="true">
+          今日存活榜
+        </button>
+        <button id="tab-lb-alltime" class="algo-tab" type="button" role="tab" aria-selected="false">
+          歷史最高存活榜
+        </button>
+      </div>
+
+      <div class="algo-panel">
+        <div id="lb-today-meta" class="sv-muted" style="margin-bottom:8px;"></div>
+        <div class="algo-table-wrap">
+          <table class="algo-table">
+            <thead>
+              <tr>
+                <th>排名</th>
+                <th>玩家</th>
+                <th>存活手數</th>
+                <th>最高餘額</th>
+                <th>用卡數</th>
+                <th>日期</th>
+              </tr>
+            </thead>
+            <tbody id="lb-tbody">
+              <tr><td colspan="6" class="empty-row">載入中…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 個人歷史戰績 Modal -->
+  <div id="modal-history" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="hist-modal-title">
+    <div class="modal-sheet modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="hist-modal-title">📜 個人挑戰歷史戰績</h2>
+          <p class="modal-subtitle">跨裝置自動同步於伺服器資料庫</p>
+        </div>
+        <button id="btn-close-history" class="icon-close" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div class="algo-panel">
+        <div class="algo-table-wrap">
+          <table class="algo-table">
+            <thead>
+              <tr>
+                <th>日期</th>
+                <th>狀態</th>
+                <th>存活手數</th>
+                <th>最高餘額</th>
+                <th>使用功能牌</th>
+              </tr>
+            </thead>
+            <tbody id="hist-tbody">
+              <tr><td colspan="5" class="empty-row">載入中…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script type="module" src="js/sidebar.js?v=20261224a"></script>
+  <script type="module" src="js/challenge.js?v=20261224g"></script>
+</body>
+</html>

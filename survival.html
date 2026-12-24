@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>每日生存模式 — Blackjack Survival</title>
-  <link rel="stylesheet" href="style.css?v=20261224b" />
+  <link rel="stylesheet" href="style.css?v=20261224e" />
 </head>
 <body>
   <div class="page-layout">
@@ -25,6 +25,7 @@
           <div class="nav-group-title">遊戲模式</div>
           <a href="index.html" class="nav-item">♠️ GTO 練習模式</a>
           <a href="survival.html" class="nav-item active" aria-current="page">🏆 每日生存模式</a>
+          <a href="challenge.html" class="nav-item">🃏 挑戰模式</a>
         </div>
         <div class="nav-group">
           <div class="nav-group-title">生存模式資料</div>
@@ -124,7 +125,7 @@
     </section>
 
     <!-- 主牌桌區（進行中才顯示） -->
-    <main id="survival-table" class="table-felt hidden">
+    <main id="survival-table" class="table-area hidden">
       <!-- 莊家區域 -->
       <section class="hand-zone dealer-zone">
         <div class="zone-header">
@@ -139,16 +140,19 @@
       <!-- 中央狀態列（無 GTO、無算牌提示） -->
       <section class="status-zone">
         <div id="status-message" class="status-message">請選擇籌碼下注後發牌（最低 $50）</div>
+        <span id="current-bet-badge" class="bet-badge hidden">下注 $0</span>
       </section>
 
       <!-- 玩家區域 -->
       <section class="hand-zone player-zone">
         <div class="zone-header">
           <span class="zone-title">玩家 PLAYER</span>
-          <span id="current-bet-badge" class="bet-badge hidden">下注 $0</span>
         </div>
         <div id="player-hands" class="player-hands">
           <div class="card-placeholder">選擇下方籌碼開始</div>
+        </div>
+        <div class="player-stack-row">
+          <span id="player-stack-badge" class="stack-badge">後手 $1,000</span>
         </div>
       </section>
     </main>
@@ -165,7 +169,7 @@
         </div>
         <div class="action-row">
           <button id="btn-clear-bet" class="btn btn-ghost" type="button">清除下注</button>
-          <button id="btn-rebet" class="btn btn-secondary" type="button">同額上局</button>
+          <button id="btn-rebet" class="btn btn-secondary" type="button">重複上局</button>
           <button id="btn-deal" class="btn btn-primary" type="button">發牌 <kbd>Enter</kbd></button>
           <button id="btn-cashout" class="btn btn-cashout" type="button" disabled>
             🔒 見好就收（還差 5 手）
@@ -188,6 +192,17 @@
           <button id="btn-stand" class="btn btn-act-stand" type="button">停牌 Stand <kbd>S</kbd></button>
           <button id="btn-double" class="btn btn-act-double" type="button">賭倍 Double <kbd>D</kbd></button>
           <button id="btn-split" class="btn btn-act-split" type="button">分牌 Split <kbd>P</kbd></button>
+        </div>
+      </div>
+
+      <!-- 結算面板（比照練習模式） -->
+      <div id="panel-settled" class="control-panel hidden">
+        <div class="action-row">
+          <button id="btn-next-same" class="btn btn-primary" type="button">同額再來一局 <kbd>Enter</kbd></button>
+          <button id="btn-next-change" class="btn btn-secondary" type="button">調整下注</button>
+          <button id="btn-cashout-settled" class="btn btn-cashout" type="button" disabled>
+            🔒 見好就收（還差 5 手）
+          </button>
         </div>
       </div>
     </footer>
@@ -271,6 +286,6 @@
   </div>
 
   <script type="module" src="js/sidebar.js?v=20261224a"></script>
-  <script type="module" src="js/survival.js?v=20261224a"></script>
+  <script type="module" src="js/survival.js?v=20261224b"></script>
 </body>
 </html>
