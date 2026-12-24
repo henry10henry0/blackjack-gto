@@ -4,30 +4,49 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>每日生存模式 — Blackjack Survival</title>
-  <link rel="stylesheet" href="style.css?v=20261223e" />
+  <link rel="stylesheet" href="style.css?v=20261224b" />
 </head>
 <body>
-  <div class="app-shell">
-    <!-- 頂部導覽列 -->
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-mark survival-mark">21</div>
-        <div class="brand-text">
-          <h1>DAILY <span class="accent">SURVIVAL</span></h1>
-          <p class="rule-tags">每日限玩 1 局 · 起始 $1,000 · 最低下注 $50 · 滿 5 手可見好就收 · 無輔助純淨競技</p>
+  <div class="page-layout">
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+    <aside id="app-sidebar" class="sidebar" aria-label="功能導覽">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-mark survival-mark">21</div>
+          <div class="brand-text">
+            <div class="sidebar-title">DAILY <span class="accent">SURVIVAL</span></div>
+            <div class="sidebar-sub">21點策略訓練平台</div>
+          </div>
         </div>
+        <button id="btn-sidebar-close" class="icon-close sidebar-close" type="button" aria-label="關閉選單">✕</button>
       </div>
-      <div class="topbar-actions">
-        <a href="index.html" class="btn btn-ghost" style="text-decoration:none;">
-          ← 返回練習模式
-        </a>
-        <button id="btn-open-leaderboard" class="btn btn-secondary" type="button">
-          🏆 排行榜
-        </button>
-        <button id="btn-open-history" class="btn btn-secondary hidden" type="button">
-          📜 個人戰績
-        </button>
-        <div id="user-badge" class="user-badge hidden">
+      <nav class="sidebar-nav">
+        <div class="nav-group">
+          <div class="nav-group-title">遊戲模式</div>
+          <a href="index.html" class="nav-item">♠️ GTO 練習模式</a>
+          <a href="survival.html" class="nav-item active" aria-current="page">🏆 每日生存模式</a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-group-title">生存模式資料</div>
+          <button id="btn-open-leaderboard" class="nav-item" type="button">🏆 排行榜</button>
+          <button id="btn-open-history" class="nav-item hidden" type="button">📜 個人戰績</button>
+        </div>
+      </nav>
+    </aside>
+
+    <div class="page-main">
+      <div class="app-shell">
+        <!-- 頂部導覽列 -->
+        <header class="topbar">
+          <div class="topbar-left">
+            <button id="btn-sidebar-toggle" class="btn btn-secondary menu-btn" type="button" aria-label="開啟選單">☰</button>
+            <div class="brand-text">
+              <h1>DAILY <span class="accent">SURVIVAL</span></h1>
+              <p class="rule-tags">每日限玩 1 局 · 起始 $1,000 · 最低下注 $50 · 滿 5 手可見好就收 · 無輔助純淨競技</p>
+            </div>
+          </div>
+          <div class="topbar-actions">
+            <div id="user-badge" class="user-badge hidden">
           <img id="user-avatar" class="user-avatar hidden" alt="" />
           <span id="user-name" class="user-name"></span>
           <button id="btn-logout" class="btn btn-ghost btn-sm" type="button">登出</button>
@@ -172,6 +191,8 @@
         </div>
       </div>
     </footer>
+      </div>
+    </div>
   </div>
 
   <!-- 排行榜 Modal -->
@@ -249,6 +270,7 @@
     </div>
   </div>
 
+  <script type="module" src="js/sidebar.js?v=20261224a"></script>
   <script type="module" src="js/survival.js?v=20261223f"></script>
 </body>
 </html>

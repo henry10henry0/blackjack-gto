@@ -4,37 +4,52 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Blackjack GTO Trainer — 21點策略訓練</title>
-  <link rel="stylesheet" href="style.css?v=20261223e" />
+  <link rel="stylesheet" href="style.css?v=20261224b" />
 </head>
 <body>
-  <div class="app-shell">
-    <!-- 頂部導覽列 -->
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-mark">21</div>
-        <div class="brand-text">
-          <h1>BLACKJACK <span class="accent">GTO</span></h1>
-          <p class="rule-tags">6D · S17 · DA2 · DAS · RSA · Peek · 3:2 · No Surrender</p>
+  <div class="page-layout">
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+    <aside id="app-sidebar" class="sidebar" aria-label="功能導覽">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-mark">21</div>
+          <div class="brand-text">
+            <div class="sidebar-title">BLACKJACK <span class="accent">GTO</span></div>
+            <div class="sidebar-sub">21點策略訓練平台</div>
+          </div>
         </div>
+        <button id="btn-sidebar-close" class="icon-close sidebar-close" type="button" aria-label="關閉選單">✕</button>
       </div>
-      <div class="topbar-actions">
-        <a href="survival.html" class="btn btn-primary" style="text-decoration:none;">
-          🏆 每日生存模式
-        </a>
-        <button id="btn-open-count" class="btn btn-secondary" type="button">
-          Hi-Lo 算牌
-        </button>
-        <button id="btn-open-odds" class="btn btn-secondary" type="button">
-          勝率算法
-        </button>
-        <button id="btn-open-gto" class="btn btn-secondary" type="button">
-          GTO 策略表
-        </button>
-        <button id="btn-open-stats" class="btn btn-secondary" type="button">
-          勝率與紀錄
-        </button>
-      </div>
-    </header>
+      <nav class="sidebar-nav">
+        <div class="nav-group">
+          <div class="nav-group-title">遊戲模式</div>
+          <a href="index.html" class="nav-item active" aria-current="page">♠️ GTO 練習模式</a>
+          <a href="survival.html" class="nav-item">🏆 每日生存模式</a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-group-title">分析與資料</div>
+          <button id="btn-open-odds" class="nav-item" type="button">🧮 勝率算法</button>
+          <button id="btn-open-stats" class="nav-item" type="button">📈 勝率與紀錄</button>
+        </div>
+      </nav>
+    </aside>
+
+    <div class="page-main">
+      <div class="app-shell">
+        <!-- 頂部導覽列 -->
+        <header class="topbar">
+          <div class="topbar-left">
+            <button id="btn-sidebar-toggle" class="btn btn-secondary menu-btn" type="button" aria-label="開啟選單">☰</button>
+            <div class="brand-text">
+              <h1>BLACKJACK <span class="accent">GTO</span></h1>
+              <p class="rule-tags">6D · S17 · DA2 · DAS · RSA · Peek · 3:2 · No Surrender</p>
+            </div>
+          </div>
+          <div class="topbar-actions">
+            <button id="btn-open-count" class="btn btn-secondary" type="button">Hi-Lo 算牌</button>
+            <button id="btn-open-gto" class="btn btn-secondary" type="button">GTO 策略表</button>
+          </div>
+        </header>
 
     <!-- 即時數據看板 -->
     <section class="kpi-strip" aria-label="即時數據">
@@ -171,6 +186,8 @@
         </label>
       </div>
     </footer>
+      </div>
+    </div>
   </div>
 
   <!-- GTO 策略表 Modal -->
@@ -285,6 +302,7 @@
     </div>
   </div>
 
+  <script type="module" src="js/sidebar.js?v=20261224a"></script>
   <script type="module" src="js/app.js?v=20261223c"></script>
 </body>
 </html>
