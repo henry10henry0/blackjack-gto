@@ -42,7 +42,7 @@
             <button id="btn-sidebar-toggle" class="btn btn-secondary menu-btn" type="button" aria-label="開啟選單">☰</button>
             <div class="brand-text">
               <h1>DAILY <span class="accent">SURVIVAL</span></h1>
-              <p class="rule-tags">每日限玩 1 局 · 起始 $1,000 · 最低下注 $50 · 滿 5 手可見好就收 · 無輔助純淨競技</p>
+              <p class="rule-tags">每日最多 3 次（見好就收即結束）· 起始 $1,000 · 最低下注 $50 · 滿 5 手可結算 · 無輔助純淨競技</p>
             </div>
           </div>
           <div class="topbar-actions">
@@ -83,7 +83,7 @@
     <section id="auth-gate" class="sv-gate-card">
       <h2>登入開始今日生存挑戰</h2>
       <p class="sv-gate-desc">
-        每人每天限玩 1 局（台灣時間 00:00 重置）。所有發牌與結算皆在伺服器端執行，並關閉 GTO、算牌與勝率提示。
+        每人每天最多挑戰 3 次（台灣時間 00:00 重置），選擇「見好就收」即鎖定成績並結束今日挑戰。所有發牌與結算皆在伺服器端執行，並關閉 GTO、算牌與勝率提示。
       </p>
 
       <div id="google-signin-wrap" class="google-signin-wrap hidden">
@@ -97,7 +97,7 @@
     <section id="run-lobby" class="sv-gate-card hidden">
       <h2 id="lobby-title">準備好挑戰今天的生存模式了嗎？</h2>
       <p id="lobby-desc" class="sv-gate-desc">
-        起始籌碼 $1,000，最低下注 $50，不設上限（可 All-in）。打滿 5 手後可隨時按下「見好就收」鎖定最終金額上榜；若破產或跨日 00:00 未結算則計 $0。
+        起始籌碼 $1,000，最低下注 $50，不設上限（可 All-in）。每天最多挑戰 3 次，打滿 5 手後按下「見好就收」即鎖定最終金額上榜並結束今日挑戰；破產未滿 3 次可再挑戰。
       </p>
       <div id="lobby-result-grid" class="sv-result-grid hidden">
         <div class="stat-box">
@@ -271,6 +271,6 @@
   </div>
 
   <script type="module" src="js/sidebar.js?v=20261224a"></script>
-  <script type="module" src="js/survival.js?v=20261223f"></script>
+  <script type="module" src="js/survival.js?v=20261224a"></script>
 </body>
 </html>

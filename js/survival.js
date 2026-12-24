@@ -508,17 +508,23 @@ function renderAll() {
     $('survival-table').classList.add('hidden');
     $('survival-dock').classList.add('hidden');
 
+    const maxRuns = rd?.dailyMaxRuns ?? 3;
+    const usedRuns = rd?.runsUsedToday ?? (run ? 1 : 0);
+    const remainingRuns = rd?.runsRemainingToday ?? (rd?.canStartToday ? Math.max(0, maxRuns - usedRuns) : 0);
+    const canStart = Boolean(rd?.canStartToday);
+
     if (!run) {
       $('sv-balance').textContent = '$1,000';
       $('sv-peak').textContent = '$1,000';
       $('sv-hands').textContent = '0 手';
       $('sv-cashout-hint').textContent = '滿 5 手解鎖結算';
-      $('sv-status-text').textContent = '今日尚未挑戰';
+      $('sv-status-text').textContent = `今日剩餘 ${remainingRuns} / ${maxRuns} 次`;
 
       $('lobby-title').textContent = '準備好挑戰今天的生存模式了嗎？';
       $('lobby-desc').textContent =
-        '起始籌碼 $1,000，最低下注 $50，不設上限（可 All-in）。打滿 5 手後可隨時按下「見好就收」鎖定最終金額上榜；若破產或跨日 00:00 未結算則計 $0。';
+        `起始籌碼 $1,000，最低下注 $50，不設上限（可 All-in）。每天最多挑戰 ${maxRuns} 次，打滿 5 手後按下「見好就收」即鎖定最終金額上榜並結束今日挑戰；破產未滿 ${maxRuns} 次可再挑戰。`;
       $('lobby-result-grid').classList.add('hidden');
+      $('btn-start-run').textContent = `🔥 開始今日生存挑戰 ($1,000 · 剩餘 ${remainingRuns} 次)`;
       $('btn-start-run').classList.remove('hidden');
       $('btn-start-run').disabled = state.busy;
     } else {
@@ -527,20 +533,33 @@ function renderAll() {
       $('sv-peak').textContent = formatMoney(run.peakBalance);
       $('sv-hands').textContent = `${run.handsPlayed} 手`;
       $('sv-cashout-hint').textContent = run.status === 'cashed_out' ? '已鎖定上榜' : '已結束';
-      $('sv-status-text').textContent = '明日 00:00 重置';
-
-      $('lobby-title').textContent =
-        run.status === 'cashed_out'
-          ? '🎉 今日挑戰已完成並鎖定上榜！'
-          : '💀 今日生存挑戰已結束（破產歸零）';
-      $('lobby-desc').textContent =
-        '每天限挑戰 1 局，明天台灣時間 00:00 後即可再次開局。';
       $('lobby-result-grid').classList.remove('hidden');
       $('lobby-res-status').innerHTML = statusLabel(run.status);
       $('lobby-res-final').textContent = formatMoney(finalVal);
       $('lobby-res-peak').textContent = formatMoney(run.peakBalance);
       $('lobby-res-hands').textContent = `${run.handsPlayed} 手`;
-      $('btn-start-run').classList.add('hidden');
+
+      if (run.status === 'cashed_out') {
+        $('sv-status-text').textContent = '已見好就收（明日重置）';
+        $('lobby-title').textContent = '🎉 今日挑戰已完成並鎖定上榜！';
+        $('lobby-desc').textContent =
+          '您已選擇「見好就收」並鎖定今日成績，明天台灣時間 00:00 後即可再次挑戰。';
+        $('btn-start-run').classList.add('hidden');
+      } else if (canStart) {
+        $('sv-status-text').textContent = `今日剩餘 ${remainingRuns} / ${maxRuns} 次`;
+        $('lobby-title').textContent = `💀 第 ${usedRuns} 次挑戰破產歸零`;
+        $('lobby-desc').textContent =
+          `今日還剩 ${remainingRuns} 次挑戰機會（共 ${maxRuns} 次）；若選擇「見好就收」則今日挑戰即刻結束。`;
+        $('btn-start-run').textContent = `🔥 再挑戰一次 ($1,000 · 剩餘 ${remainingRuns} 次)`;
+        $('btn-start-run').classList.remove('hidden');
+        $('btn-start-run').disabled = state.busy;
+      } else {
+        $('sv-status-text').textContent = '明日 00:00 重置';
+        $('lobby-title').textContent = `💀 今日生存挑戰已結束（${maxRuns} 次機會已用完）`;
+        $('lobby-desc').textContent =
+          `今日 ${maxRuns} 次挑戰機會已用完，明天台灣時間 00:00 後即可再次開局。`;
+        $('btn-start-run').classList.add('hidden');
+      }
     }
     return;
   }
